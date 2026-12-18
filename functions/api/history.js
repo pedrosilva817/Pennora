@@ -1,4 +1,4 @@
-// GET /api/history?s=VWCE.DE,GOOGL&from=AAAA-MM-DD -> { hist: {SYM: {d:[...], p:[...]}}, errors: {SYM: msg} }
+// GET /api/history?s=VWCE.DE,GOOGL&from=YYYY-MM-DD -> { hist: {SYM: {d:[...], p:[...]}}, errors: {SYM: msg} }
 import { json } from '../../lib/auth.js';
 import { history } from '../../lib/quotes.js';
 

@@ -1,60 +1,123 @@
 # Pennora
 
-App de finanças pessoais (PWA): despesas, receitas, orçamento e uma carteira de investimentos (ETFs, ações, cripto, obrigações) com cotações automáticas. Corre na Cloudflare (plano gratuito) e sincroniza entre o telemóvel e o PC.
+A personal finance Progressive Web App: expenses, income, budgets, debts, a home-build tracker and an investment portfolio with live quotes. It runs entirely on Cloudflare's free tier, works offline and syncs between phone and desktop.
 
-## Funcionalidades
+The interface is in European Portuguese.
 
-- Despesas e receitas por categoria, com resumo do mês e dos últimos 6 meses
-- Orçamento mensal por categoria (Resumo → Orçamento do mês → Definir)
-- Movimentos recorrentes: marca "Repetir todos os meses" e a app lança-os sozinha
-- Investimentos com cotações automáticas em EUR, e "Registar nova compra" que recalcula o preço médio
-- Modo privado (ícone do olho) para esconder os valores
-- Funciona sem rede: as alterações ficam numa fila e são enviadas quando a ligação volta
-- Login com password; a sessão dura um ano em cada dispositivo
+## Features
 
-## Como está feito
+### Everyday money
+- **Movements**: expenses, income and transfers to investments. Each has a category, a date and an optional note.
+- **Filters**: by month (with previous/next stepping), by type, by category and by free-text search.
+- **Categories**: you can create, rename and reorder your own. Each one has an icon, picked from a built-in set or suggested automatically from the name.
+- **Recurring entries**: mark a movement as "repeat every month" and the app adds it automatically.
+- **Summary**: the month's income, expenses, amount invested and balance, a six-month bar chart, and spending by category as bars or a pie chart.
+- **Statement import**: reads bank statements (CSV, Excel, PDF) on the device, so the file is never uploaded. Movements are categorised automatically and you review them before saving.
 
-| Parte | Onde | O quê |
+### Investments
+- Portfolio of ETFs, stocks, crypto and bonds, with prices converted to EUR automatically.
+- Tracks the average buy price across purchases. "Register new purchase" recalculates it.
+- **Per-asset charts**:
+  - intraday and multi-period ranges;
+  - drag a span on the chart to zoom into it;
+  - a hover readout with date and value;
+  - a market-open indicator.
+- **Portfolio evolution**: daily value rebuilt from each purchase and historical closing prices.
+- Allocation pie chart; on small screens, tickers are shown instead of full names.
+
+### Home build and debts
+- **Construção**: a dedicated area for a house build, with expenses by supplier and category, a category filter and an optional overall budget.
+- **Debts**: balance, payment history and pace-to-payoff projections, with several visualisations.
+
+### Accounts and privacy
+- Username and password login, with an optional "keep me signed in for 30 days".
+- Open sign-up. Every new account has its own fully isolated data.
+- Per-user roles. A limited role sees only selected sections, such as the home build and investments.
+- Change your password or delete your account from the account menu. A password change signs out every other session.
+- **Privacy mode**: the eye icon hides every amount on screen.
+- Light and dark themes.
+- JSON backup export and import.
+
+### Offline first
+- Data is cached locally in IndexedDB. Changes made offline are queued and sent when the connection returns.
+- A service worker caches the app shell, so it opens instantly and can be installed on a phone like a native app.
+
+### Bank sync (optional)
+- Read-only connection to a bank account through a regulated PSD2 aggregator. It imports balances and movements without downloading statements.
+- There is no payment code anywhere: the app can only read account information.
+
+## Architecture
+
+| Part | Location | What it does |
 |---|---|---|
-| App | `public/` | HTML, CSS e JS sem build. `db.js` guarda a cópia local (IndexedDB) e a fila; `sync.js` sincroniza |
-| API | `functions/api/` | Cloudflare Pages Functions: `login`, `data`, `ops`, `replace`, `quotes`, `search` |
-| Partilhado | `lib/` | Sessão (`auth.js`), regras dos dados (`store.js`), cotações do Yahoo (`quotes.js`) |
-| Base de dados | `migrations/` | Cloudflare D1 (SQLite): uma tabela `items` com cada item em JSON |
+| Front end | `public/` | Plain HTML, CSS and JavaScript, with no build step. `db.js` is the local IndexedDB store and the offline queue; `sync.js` handles sync and sessions; `evo.js` draws the portfolio evolution; `extrato.js` parses statements on the device. |
+| API | `functions/api/` | Cloudflare Pages Functions: auth, data, operations, quotes, history, intraday, search and bank sync. |
+| Shared server code | `lib/` | Password hashing and sessions (`auth.js`), brute-force protection (`guard.js`), per-account storage rules (`store.js`), market data (`quotes.js`), bank aggregator client (`eb.js`). |
+| Database | `migrations/` | Cloudflare D1 (SQLite). Items are stored as JSON documents, scoped to an account. |
+| Legacy single-page build | `online/` | An older self-contained version, built from `public/` with `npm run online`. |
 
-Todas as rotas `/api/*` exigem sessão (`functions/api/_middleware.js`), exceto o login. A password é o segredo `APP_PASSWORD`; mudá-la termina todas as sessões.
+### Security model
+- **Passwords**:
+  - hashed with PBKDF2-SHA256 and a per-user salt;
+  - the same error message is returned whether the username or the password is wrong;
+  - a dummy hash is checked even for unknown users, to avoid timing leaks.
+- **Sessions**:
+  - an HMAC-signed, `HttpOnly`, `Secure`, `SameSite=Strict` cookie;
+  - each session carries a generation counter, so one password change revokes every session.
+- **Isolation**:
+  - every database query is filtered by the account of the session user;
+  - the client also sends its expected account, and a mismatch makes the device wipe its local copy.
+- **Abuse limits**:
+  - per-IP and global rate limits on login and sign-up, with growing lockouts;
+  - per-account caps on item count and storage size.
+- **Headers**:
+  - a strict Content-Security-Policy that allows only the app's own scripts;
+  - no framing allowed, and `nosniff`.
+- **Secrets**: all of them live in Cloudflare environment secrets and never in the repository. Local development uses `.dev.vars`, which is git-ignored and holds only test values.
 
-As cotações vêm do endpoint público de gráficos do Yahoo Finance, com 5 minutos de cache. Não é uma API oficial: se deixar de responder, a troca de fonte faz-se só em `lib/quotes.js`. Os tickers seguem a convenção do Yahoo: `VWCE.DE` (Xetra), `IWDA.AS` (Amesterdão), `AAPL`, `BTC-EUR`.
+### Market data
+Quotes come from a public, unofficial market-chart endpoint and are cached server-side for a few minutes. If it stops working, only `lib/quotes.js` needs to change. Tickers follow Yahoo-style symbols, for example `VWCE.DE`, `IWDA.AS`, `AAPL` and `BTC-EUR`.
 
-## Correr no PC
+## Running locally
 
-```
+Requires Node.js 18 or later.
+
+```sh
 npm install
-npm run db:local
-npm run dev
+npm run db:local     # apply migrations to the local D1
+npm run dev          # http://localhost:8788
 ```
 
-Abre http://localhost:8788. A password local está em `.dev.vars` (não vai para o servidor).
-
-Se o Windows der `SQLITE_CANTOPEN`, o caminho da pasta é longo demais: acrescenta `-- --persist-to C:/tmp/carteira` a `npm run db:local` e a `npm run dev`.
-
-## Publicar na Cloudflare
-
-Uma vez:
+Create a `.dev.vars` file with local-only values:
 
 ```
+SESSION_SECRET=<any long random string>
+```
+
+Then open the app and use **Create account** to sign up.
+
+On Windows, if you get `SQLITE_CANTOPEN`, the folder path is too long. Add `-- --persist-to <short path>` to both `db:local` and `dev`.
+
+## Deploying to Cloudflare
+
+One-time setup:
+
+```sh
 npx wrangler login
-npx wrangler d1 create carteira            # copia o database_id para wrangler.toml
+npx wrangler d1 create <db-name>                 # put the database_id in wrangler.toml
 npm run db:remote
-npx wrangler pages project create carteira --production-branch main
-npx wrangler pages secret put APP_PASSWORD --project-name carteira
+npx wrangler pages project create <project> --production-branch main
+npx wrangler pages secret put SESSION_SECRET --project-name <project>
 ```
 
-Sempre que mudares algo:
+Optional secrets for bank sync: `EB_APP` and `EB_KEY`. Set them from a folder outside the project, so no key file ever sits in the repository.
 
-```
+After each change, bump the cache version in `public/sw.js`, so installed apps pick up the update, and run:
+
+```sh
 npm run deploy
 ```
 
-## Versão no Claude (antiga)
+## License
 
-`online/` gera a página publicada no Claude (dados na conta Claude, preços à mão). Tem um botão **Copiar dados**: cola o resultado em **Colar cópia** na app da Cloudflare para trazer os dados. `npm run online` volta a gerá-la.
+Private project. All rights reserved.

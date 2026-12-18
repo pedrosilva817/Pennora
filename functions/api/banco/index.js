@@ -1,6 +1,6 @@
-// GET /api/banco -> estado da ligação ao banco (sem identificadores internos)
-// DELETE /api/banco {password} -> desliga: revoga a autorização no Enable Banking e apaga-a daqui.
-// Só o perfil principal; o perfil "casa" nunca vê nada do banco.
+// GET /api/banco -> bank link status (without internal identifiers)
+// DELETE /api/banco {password} -> unlinks: revokes the authorisation at Enable Banking and deletes it here.
+// Main role only; the "casa" role never sees anything bank-related.
 import { json } from '../../../lib/auth.js';
 import { checkPassword } from '../../../lib/guard.js';
 import { kvGet, kvDel } from '../../../lib/kv.js';

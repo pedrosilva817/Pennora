@@ -1,26 +1,26 @@
-// Evolução da carteira: reconstrói o valor diário a partir das compras de cada ativo
-// (data, quantidade, custo em €) e dos preços de fecho históricos, e desenha o gráfico.
+// Portfolio evolution: rebuilds the daily value from each asset's purchases
+// (date, quantity, cost in €) and historical closing prices, and draws the chart.
 
 const iso = d => d.toISOString().slice(0, 10);
 
-// Compras de um ativo, por data. Se as compras registadas não chegam à quantidade atual,
-// a diferença entra como uma compra "sem data" no início (custo = o que falta para o preço médio).
+// An asset's purchases, by date. If the recorded purchases do not add up to the current quantity,
+// the difference becomes an "undated" purchase at the start (cost = whatever completes the average price).
 export function lotsOf(h) {
   const b = (Array.isArray(h.buys) ? h.buys : []).filter(x => x && x.d && x.q > 0).map(x => ({ d: x.d, q: +x.q, c: +x.c || 0 })).sort((a, z) => a.d.localeCompare(z.d));
   const q = b.reduce((s, x) => s + x.q, 0), c = b.reduce((s, x) => s + x.c, 0);
   const sold = sellsOf(h), sq = sold.reduce((s, x) => s + x.q, 0), scb = sold.reduce((s, x) => s + x.cb, 0);
-  const missQ = h.qty + sq - q; // o que foi vendido também teve de ser comprado
+  const missQ = h.qty + sq - q; // whatever was sold must also have been bought
   if (missQ > 1e-6) b.unshift({ d: b[0]?.d || null, q: missQ, c: Math.max(0, h.qty * h.avg + scb - c), est: true });
   return b;
 }
 
-// vendas {d, q, v (recebido), cb (custo do que se vendeu)} e dividendos {d, v}
+// sales {d, q, v (proceeds), cb (cost basis of what was sold)} and dividends {d, v}
 export const sellsOf = h => (Array.isArray(h.sells) ? h.sells : []).filter(x => x && x.d && x.q > 0).map(x => ({ d: x.d, q: +x.q, v: +x.v || 0, cb: +x.cb || 0 }));
 export const divsOf = h => (Array.isArray(h.divs) ? h.divs : []).filter(x => x && x.d && x.v > 0).map(x => ({ d: x.d, v: +x.v }));
-// ativo que conta para o histórico: ainda tem unidades ou já teve
+// an asset counts for the history if it still has units or ever had them
 export const everHeld = h => h.qty > 0 || (h.buys || []).length > 0 || (h.sells || []).length > 0;
 
-// pontos [{d, v (valor do que se tem), i (custo do que se tem), r (ganho já realizado: vendas e dividendos)}] desde a primeira compra até hoje
+// points [{d, v (value held), i (cost of what is held), r (realised gain: sales and dividends)}] from the first purchase to today
 export function buildSeries(inv, hist) {
   const assets = inv.filter(everHeld).map(h => ({ h, lots: [...lotsOf(h), ...sellsOf(h).map(s => ({ d: s.d, q: -s.q, c: -s.cb, r: s.v - s.cb })), ...divsOf(h).map(x => ({ d: x.d, q: 0, c: 0, r: x.v }))], H: h.symbol && hist[h.symbol] }));
   const known = assets.flatMap(a => a.lots.map(l => l.d)).filter(Boolean).sort();
@@ -41,38 +41,38 @@ export function buildSeries(inv, hist) {
     }
     pts.push({ d, v, i, r });
   }
-  // o primeiro dia com dinheiro investido é o início do gráfico
+  // the chart starts on the first day with money invested
   const f = pts.findIndex(p => p.i > 0);
   return f > 0 ? pts.slice(f) : pts;
 }
 
 export const missingInfo = inv => inv.filter(h => h.qty > 0).map(h => ({ h, est: lotsOf(h).find(l => l.est) })).filter(x => x.est);
 
-// gráfico SVG de duas linhas no mesmo eixo (€): valor (cheia, com área) e investido/referência (tracejada, em degraus)
-const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-// marcas do eixo das datas em pontos "redondos" (horas certas, dias, meses, anos), conforme o intervalo
+// SVG chart with two lines on one axis (€): value (solid, with area) and invested/reference (dashed, stepped)
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+// date-axis ticks at "round" points (whole hours, days, months, years), depending on the span
 function xTicks(pts, plotW) {
   const intra = String(pts[0].d).includes('T');
   const t = pts.map(p => intra ? Date.parse(p.d) : Date.parse(p.d + 'T12:00')), D = k => new Date(t[k]);
   const span = (t.at(-1) - t[0]) / 864e5, maxN = Math.max(3, Math.floor(plotW / 45));
   let key, lab, first = false;
   if (intra && span <= 1.5) {
-    // minutos entre marcas: 5, 10, 15, 30 min, 1 h, 2 h…
+    // minutes between ticks: 5, 10, 15, 30 min, 1 h, 2 h…
     const ms = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720].find(s => span * 1440 / s <= maxN) || 720, mn = k => D(k).getHours() * 60 + D(k).getMinutes();
     key = k => D(k).getDate() + '|' + Math.floor(mn(k) / ms);
     lab = k => { const m = Math.floor(mn(k) / ms) * ms; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
     first = mn(0) % ms === 0;
   } else if (intra) {
     key = k => D(k).toDateString(); first = true;
-    lab = k => DSEM[D(k).getDay()] + ' ' + D(k).getDate();
+    lab = k => WEEKDAYS[D(k).getDay()] + ' ' + D(k).getDate();
   } else if (span <= 75) {
     const n = [1, 2, 7, 14].find(s => span / s <= maxN) || 14, day = k => Math.floor(t[k] / 864e5);
     key = k => n === 7 || n === 14 ? Math.floor((day(k) + 3) / n) : Math.floor(day(k) / n); first = n === 1;
-    lab = k => D(k).getDate() + ' ' + MES[D(k).getMonth()];
+    lab = k => D(k).getDate() + ' ' + MONTHS[D(k).getMonth()];
   } else if (span <= 1100) {
     const m = [1, 2, 3, 4, 6].find(s => span / 30.4 / s <= maxN) || 6, mi = k => D(k).getFullYear() * 12 + D(k).getMonth();
     key = k => Math.floor(mi(k) / m);
-    lab = k => D(k).getMonth() === 0 ? String(D(k).getFullYear()) : MES[D(k).getMonth()];
+    lab = k => D(k).getMonth() === 0 ? String(D(k).getFullYear()) : MONTHS[D(k).getMonth()];
   } else {
     const y = [1, 2, 5, 10].find(s => span / 365.25 / s <= maxN) || 10;
     key = k => Math.floor(D(k).getFullYear() / y);
@@ -84,13 +84,13 @@ function xTicks(pts, plotW) {
 }
 
 export function drawChart(el, pts, { money, moneyShort, dateLong, dateShort, onHover, onZoom, onRange, refLabel }) {
-  if (!el.clientWidth) return; // separador escondido: desenha quando ficar visível
+  if (!el.clientWidth) return; // hidden tab: draw once it becomes visible
   const W = Math.max(280, el.clientWidth), H = W < 520 ? 200 : 240, L = 2, T = 22, B = 24;
   if (pts.length < 2) { el.innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Ainda não há dados suficientes para o gráfico.</p>'; return; }
-  // a escala vai do mínimo ao máximo do valor no período; o investido, se ficar abaixo, é cortado
+  // the scale spans the value's min to max over the period; the invested line is clipped if it falls below
   let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
   const pad = (hi - lo) * 0.1 || hi * 0.02 || 1; lo = Math.max(0, lo - pad); hi += pad;
-  // linhas da grelha em valores "redondos"; os valores ficam numa margem à direita, sem tapar a linha
+  // grid lines at "round" values; labels sit in a right-hand margin so they never cover the line
   const raw = (hi - lo) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
   const ticks = []; for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
   const tl = ticks.map(t => moneyShort(t)), R = Math.ceil(Math.max(...tl.map(s => s.length), 4) * 6) + 14;
@@ -98,7 +98,7 @@ export function drawChart(el, pts, { money, moneyShort, dateLong, dateShort, onH
   const vPath = pts.map((p, k) => (k ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(p.v).toFixed(1)).join('');
   const iPath = pts.map((p, k) => (k ? 'H' + x(k).toFixed(1) + 'V' : 'M' + x(k).toFixed(1) + ' ') + y(p.i).toFixed(1)).join('');
   const area = vPath + `L${x(pts.length - 1).toFixed(1)} ${H - B}L${x(0).toFixed(1)} ${H - B}Z`;
-  // datas: só as que não se atropelam nem saem das margens; a primeira encosta à esquerda e a última à direita
+  // dates: only those that neither overlap nor overflow; the first aligns left and the last aligns right
   let lastR = -1e9; const xl = [], nP = pts.length - 1;
   for (const { k, s } of xTicks(pts, W - L - R)) {
     const cx = x(k), w = s.length * 6.6, an = k === 0 ? 'start' : k === nP ? 'end' : 'middle';
@@ -106,7 +106,7 @@ export function drawChart(el, pts, { money, moneyShort, dateLong, dateShort, onH
     if (l < L - 1 || r > W - R + 1 || l < lastR + 10) continue;
     lastR = r; xl.push(`<line class="xt" x1="${cx}" x2="${cx}" y1="${H - B}" y2="${H - B + 4}"/><text x="${cx}" y="${H - 6}" text-anchor="${an}">${s}</text>`);
   }
-  // etiquetas: o nome e o valor do tracejado, e o máximo e o mínimo do período junto ao ponto
+  // labels: the dashed line's name and value, plus the period's max and min next to their points
   let marks = '', refY = null, refW = 0;
   const ri = pts.at(-1).i;
   if (refLabel && ri >= lo && ri <= hi) { const s = refLabel + ' · ' + money(ri); refW = s.length * 6.2; refY = y(ri) - 6 < T ? y(ri) + 14 : y(ri) - 6; marks += `<text class="ref" x="${W - R}" y="${refY}" text-anchor="end">${s}</text>`; }
@@ -139,13 +139,13 @@ export function drawChart(el, pts, { money, moneyShort, dateLong, dateShort, onH
   };
   const hide = () => { g.setAttribute('visibility', 'hidden'); g0.setAttribute('visibility', 'hidden'); sel.setAttribute('visibility', 'hidden'); onHover?.(null); };
   const at = e => { const r = svg.getBoundingClientRect(), sx = r.width / W; return Math.round(Math.min(1, Math.max(0, (e.clientX - r.left - L * sx) / ((W - L - R) * sx))) * (pts.length - 1)); };
-  // intervalo entre dois pontos: faixa, dois marcadores e a variação entre eles
+  // range between two points: a band, two markers and the change between them
   const range = (ka, kb) => {
     const a = Math.min(ka, kb), b = Math.max(ka, kb);
     sel.setAttribute('x', x(a)); sel.setAttribute('width', Math.max(0, x(b) - x(a))); sel.setAttribute('visibility', b > a ? 'visible' : 'hidden');
     show(b); if (b > a) { put(g0, a); onRange?.(pts[a], pts[b]); } else g0.setAttribute('visibility', 'hidden');
   };
-  // rato: arrastar escolhe um intervalo (e ao largar faz zoom); toque: um dedo mostra os valores, dois dedos o intervalo
+  // mouse: dragging selects a range (zooming on release); touch: one finger shows values, two fingers a range
   let k0 = null; const touch = new Map();
   svg.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') { if (e.button !== 0) return; k0 = at(e); show(k0); svg.setPointerCapture(e.pointerId); e.preventDefault(); return; }

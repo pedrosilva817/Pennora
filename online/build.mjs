@@ -1,5 +1,5 @@
-// Monta online/index.html (uma só página) a partir da PWA em public/.
-// Uso: node online/build.mjs
+// Builds online/index.html (a single page) from the PWA in public/.
+// Usage: node online/build.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

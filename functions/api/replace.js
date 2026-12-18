@@ -1,5 +1,5 @@
-// POST /api/replace {tx, inv, rec, cfg, debt, password} -> substitui todos os dados desta conta (repor cópia, apagar tudo).
-// Se a conta já tiver dados, exige a password (além da sessão): apagar ou substituir tudo é irreversível.
+// POST /api/replace {tx, inv, rec, cfg, debt, password} -> replaces all of this account's data (restore backup, wipe).
+// If the account already has data, the password is required on top of the session: wiping or replacing is irreversible.
 import { json } from '../../lib/auth.js';
 import { checkPassword } from '../../lib/guard.js';
 import { STORES, upsert, runBatches, MAX_ITEMS, MAX_BYTES } from '../../lib/store.js';

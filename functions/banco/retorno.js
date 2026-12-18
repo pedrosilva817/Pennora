@@ -1,6 +1,6 @@
-// GET /banco/retorno?code&state -> o ActivoBank devolve-te aqui depois de autorizares.
-// Como vens de outro site, o browser não envia o cookie de sessão (SameSite=Strict): aqui não se decide nada.
-// Passa o código à app, que o envia para /api/banco/concluir já dentro da tua sessão.
+// GET /banco/retorno?code&state -> the bank redirects the user here after authorising.
+// Coming from another site, the browser does not send the session cookie (SameSite=Strict), so nothing is decided here.
+// The code is handed to the app, which sends it to /api/banco/concluir from within the session.
 export function onRequestGet({ request }) {
   const q = new URL(request.url).searchParams, out = new URL('/', request.url);
   if (q.get('code')) { out.searchParams.set('bcode', q.get('code').slice(0, 500)); out.searchParams.set('bstate', (q.get('state') || '').slice(0, 100)); }

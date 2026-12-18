@@ -1,5 +1,5 @@
-// tema claro/escuro: segue o sistema até a pessoa escolher; a escolha fica neste aparelho.
-// Corre no <head>, antes de pintar, para não haver um piscar do tema errado.
+// Light/dark theme: follows the system until the user picks one; the choice is stored on this device.
+// Runs in <head>, before first paint, so the wrong theme never flashes.
 (() => {
   const K = 'carteira.tema', root = document.documentElement;
   const sys = () => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -11,7 +11,7 @@
     if (b) { const l = t === 'dark' ? 'Mudar para modo diurno' : 'Mudar para modo noturno'; b.setAttribute('aria-label', l); b.title = l; }
   };
   apply(cur());
-  // sem conta guardada neste aparelho: esconde a app até se saber se há sessão (evita ver o ecrã vazio antes do login)
+  // no account stored on this device: hide the app until we know whether there is a session (avoids an empty screen before login)
   try { if (!localStorage.getItem('carteira.uid')) root.dataset.boot = '1'; } catch {}
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!localStorage.getItem(K)) apply(sys()); });
   addEventListener('DOMContentLoaded', () => {

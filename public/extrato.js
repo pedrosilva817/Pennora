@@ -1,7 +1,7 @@
-// Leitura de extratos bancários (ActivoBank e outros) no próprio dispositivo.
-// Aceita CSV/TXT, Excel .xlsx e o "Excel" em HTML que muitos bancos exportam.
+// Bank statement parsing, entirely on the device.
+// Accepts CSV/TXT, Excel .xlsx and the HTML "Excel" files many banks export.
 
-/* ---------- ficheiro → linhas (array de arrays) ---------- */
+/* ---------- file → rows (array of arrays) ---------- */
 export async function readRows(file) {
   const buf = new Uint8Array(await file.arrayBuffer());
   if (buf[0] === 0x50 && buf[1] === 0x4b) return readXlsx(buf);
@@ -74,7 +74,7 @@ async function readXlsx(buf) {
   });
 }
 
-/* ---------- linhas → movimentos ---------- */
+/* ---------- rows → movements ---------- */
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 function parseDate(v) {
@@ -101,7 +101,7 @@ function parseNum(v) {
   return Number.isFinite(n) ? (neg ? -Math.abs(n) : n) : null;
 }
 
-// Encontra a linha de cabeçalho e as colunas de data, descrição e montante.
+// Finds the header row and the date, description and amount columns.
 export function parseStatement(rows) {
   let h = -1, cols;
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
@@ -112,7 +112,7 @@ export function parseStatement(rows) {
     const deb = r.findIndex(c => /^debito/.test(c)), cred = r.findIndex(c => /^credito/.test(c));
     if (date >= 0 && desc >= 0 && (amt >= 0 || deb >= 0 || cred >= 0)) { h = i; cols = { date, desc, amt, deb, cred }; break; }
   }
-  // sem cabeçalho reconhecível: adivinha pelas colunas com datas e números
+  // no recognisable header: guess from the columns holding dates and numbers
   if (h < 0) {
     const dataRows = rows.filter(r => r.some(c => parseDate(c)));
     if (!dataRows.length) throw new Error('não encontrei movimentos neste ficheiro');
@@ -140,7 +140,7 @@ export function parseStatement(rows) {
   return out;
 }
 
-/* ---------- categorias automáticas ---------- */
+/* ---------- automatic categories ---------- */
 const RULES = [
   ['inv', 'Investimentos', /trade ?republic|degiro|\bxtb\b|interactive brokers|\bibkr\b|lightyear|freedom ?24|bison|binance|coinbase|kraken|bitpanda|etoro|scalable|\bppr\b|aforro|\bigcp\b|tesouro|fundo|corretora|invest/],
   ['inc', 'Salário', /vencimento|salario|ordenado|remuneracao|processamento sal/],
@@ -154,22 +154,22 @@ const RULES = [
   ['exp', 'Lazer', /cinema|nos cinemas|ticketline|bol\.pt|booking|airbnb|\btap\b|hotel|viagem|zara|primark|h&m|decathlon|sport zone|amazon|aliexpress|shein/],
 ];
 
-// learned: mapa descrição normalizada → {type, cat} vindo dos movimentos já existentes
+// learned: map of normalised description → {type, cat}, built from existing movements
 export function categorize(row, learned) {
   const d = norm(row.desc).replace(/\d{2,}/g, '').replace(/\s+/g, ' ').trim();
   if (learned.has(d)) return learned.get(d);
   for (const [type, cat, re] of RULES) {
     if (!re.test(d)) continue;
-    if (type === 'inv' && row.amount > 0) continue; // dinheiro a entrar de uma corretora não é "investir"
+    if (type === 'inv' && row.amount > 0) continue; // money coming in from a broker is not "investing"
     if (type === 'inc' && row.amount < 0) continue;
     if (type === 'exp' && row.amount > 0) return { type: 'inc', cat: '' };
     return { type, cat };
   }
-  return { type: row.amount > 0 ? 'inc' : 'exp', cat: '' }; // não percebido: categoria por preencher
+  return { type: row.amount > 0 ? 'inc' : 'exp', cat: '' }; // not recognised: category left blank
 }
 export const learnKey = desc => norm(desc).replace(/\d{2,}/g, '').replace(/\s+/g, ' ').trim();
 
-// id estável: importar o mesmo extrato duas vezes não duplica
+// stable id: importing the same statement twice creates no duplicates
 export function bankId(row, n) {
   const s = `${row.date}|${row.amount}|${norm(row.desc)}|${n}`;
   let h = 2166136261;
@@ -187,7 +187,7 @@ export function niceDesc(d) {
   return s || d;
 }
 
-/* ---------- PDF (ActivoBank e outros com colunas Débito / Crédito) ---------- */
+/* ---------- PDF (statements with Debit / Credit columns) ---------- */
 let pdfjs;
 async function pdfPages(buf) {
   pdfjs ??= await import('/vendor/pdf.min.mjs');
@@ -203,25 +203,25 @@ async function pdfPages(buf) {
 const AMT = /^-?\d{1,3}(?:[ .\u00a0]\d{3})*[.,]\d{2}-?$/;
 const pdfNum = s => { const neg = /-/.test(s); s = s.replace(/[- \u00a0]/g, ''); s = /,\d{2}$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, ''); const n = parseFloat(s); return neg ? -n : n; };
 
-// pages: [[{s, x, y, w}]] — função pura, para se poder testar fora do browser
+// pages: [[{s, x, y, w}]] — a pure function, so it can be tested outside the browser
 export function parsePdfPages(pages) {
   const all = pages.flat().map(i => i.s).join(' ');
   const per = all.match(/(\d{4})[/.-](\d{2})[/.-]\d{2}\s+A\s+(\d{4})[/.-](\d{2})[/.-]\d{2}/i);
   const endY = per ? +per[3] : new Date().getFullYear(), endM = per ? +per[4] : 12;
   const out = [];
   for (const items of pages) {
-    // linhas: agrupa por altura (tolerância de 2 pt)
+    // rows: group items by height (2 pt tolerance)
     const rows = [];
     for (const it of [...items].sort((a, b) => b.y - a.y || a.x - b.x)) {
       const r = rows.find(r => Math.abs(r.y - it.y) <= 2);
       r ? r.items.push(it) : rows.push({ y: it.y, items: [it] });
     }
     for (const r of rows) r.items.sort((a, b) => a.x - b.x);
-    // colunas pelo cabeçalho
+    // columns from the header
     const hdr = rows.find(r => r.items.some(i => /^d[eé]bito$/i.test(i.s)) && r.items.some(i => /^cr[eé]dito$/i.test(i.s)));
     if (!hdr) continue;
     const col = re => { const i = hdr.items.find(i => re.test(i.s)); return i ? i.x + i.w : null; };
-    const cols = [['deb', col(/^d[eé]bito$/i)], ['cred', col(/^cr[eé]dito$/i)], ['saldo', col(/^saldo$/i)]].filter(c => c[1] != null);
+    const cols = [['deb', col(/^d[eé]bito$/i)], ['cred', col(/^cr[eé]dito$/i)], ['balance', col(/^saldo$/i)]].filter(c => c[1] != null);
     const descX = (hdr.items.find(i => /^descri/i.test(i.s)) || hdr.items[0]).x - 8;
     const amtStart = Math.min(...cols.map(c => c[1])) - 90;
     for (const r of rows) {
@@ -229,7 +229,7 @@ export function parsePdfPages(pages) {
       const first = r.items[0];
       const dm = first && first.s.match(/^(\d{2})[./-](\d{2})(?:[./-](\d{2,4}))?/);
       if (!dm || first.x > descX) continue;
-      // junta números partidos ("2" + "800.00")
+      // join split numbers ("2" + "800.00")
       const toks = [];
       for (const it of r.items.slice(1)) {
         const last = toks[toks.length - 1];
@@ -243,7 +243,7 @@ export function parsePdfPages(pages) {
           if (c[0] === 'deb') deb = pdfNum(t.s); else if (c[0] === 'cred') cred = pdfNum(t.s);
         } else if (t.x >= descX && t.x < amtStart + 60) desc.push(t.s);
       }
-      // a descrição às vezes vem numa linha ligeiramente acima (sem data)
+      // the description sometimes sits on a slightly higher line (without a date)
       if (!desc.length) {
         const up = rows.find(o => o !== r && o.y > r.y && o.y - r.y <= 3 && o.items[0].x >= descX);
         if (up) desc.push(...up.items.filter(i => i.x < amtStart).map(i => i.s));
@@ -254,7 +254,7 @@ export function parsePdfPages(pages) {
     }
   }
   if (!out.length) throw new Error('não encontrei movimentos neste PDF');
-  // ActivoBank escreve MM.DD, outros bancos DD.MM: decide para o extrato inteiro
+  // some banks write MM.DD, others DD.MM: decide once for the whole statement
   const startM = per ? +per[2] : null;
   const md = out.some(r => r.b > 12) || (!out.some(r => r.a > 12) && startM != null && out.every(r => r.a === startM || r.a === endM));
   return out.map(({ a, b, y, desc, amount }) => {

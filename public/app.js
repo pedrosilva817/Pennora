@@ -10,7 +10,7 @@ const pct = new Intl.NumberFormat('pt-PT', { style: 'percent', minimumFractionDi
 const qtyF = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 8 });
 const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + eur.format(Math.abs(v));
 const pad = n => String(n).padStart(2, '0');
-// valores curtos para colunas estreitas: 3312 €, 37,5 mil €
+// short amounts for narrow columns: 3312 €, 37,5 mil €
 const eShort = v => v >= 10000 ? (v / 1000).toLocaleString('pt-PT', { maximumFractionDigits: v >= 100000 ? 0 : 1 }) + ' mil €' : Math.round(v).toLocaleString('pt-PT') + ' €';
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const curMonth = () => today().slice(0, 7);
@@ -18,25 +18,25 @@ const mName = (ym, long) => { const [y, m] = ym.split('-').map(Number); return n
 const dShort = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }); };
 const hhmm = t => new Date(t).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-// a obra da casa tem a sua própria categoria (o "Casa" fica para as contas da casa: renda, luz, água…)
-const CASA = 'Construção', CTYPES = ['Projeto e licenciamento', 'Taxas e licenças (Câmara)', 'Terreno e movimentação de terras', 'Fundações e estrutura', 'Alvenarias', 'Cobertura', 'Impermeabilizações e isolamentos', 'Canalização e esgotos', 'Eletricidade e telecomunicações', 'Climatização / AVAC', 'Caixilharia e vidros', 'Carpintarias e portas', 'Pavimentos e revestimentos', 'Pinturas', 'Cozinha e eletrodomésticos', 'Casas de banho e louças', 'Exteriores, muros e jardim', 'Piscina', 'Seguros e fiscalização', 'Outros'];
-const CATS = ['Casa', CASA, 'Alimentação', 'Transportes', 'Saúde', 'Lazer', 'Subscrições', 'Educação', 'Salário', 'Extra', 'Investimentos', 'Outros'];
+// the house build has its own category ("Casa" is for household bills: rent, power, water…)
+const BUILD_CAT = 'Construção', BUILD_TYPES = ['Projeto e licenciamento', 'Taxas e licenças (Câmara)', 'Terreno e movimentação de terras', 'Fundações e estrutura', 'Alvenarias', 'Cobertura', 'Impermeabilizações e isolamentos', 'Canalização e esgotos', 'Eletricidade e telecomunicações', 'Climatização / AVAC', 'Caixilharia e vidros', 'Carpintarias e portas', 'Pavimentos e revestimentos', 'Pinturas', 'Cozinha e eletrodomésticos', 'Casas de banho e louças', 'Exteriores, muros e jardim', 'Piscina', 'Seguros e fiscalização', 'Outros'];
+const CATS = ['Casa', BUILD_CAT, 'Alimentação', 'Transportes', 'Saúde', 'Lazer', 'Subscrições', 'Educação', 'Salário', 'Extra', 'Investimentos', 'Outros'];
 const isInv = x => x.type === 'inv' || (x.type === 'exp' && /invest/i.test(x.cat || ''));
 const txCls = x => x.type === 'inc' ? 'pos' : 'neg';
 const KCOL = { ETF: '#2f5bea', 'Ação': '#8b5cf6', Cripto: '#f59e0b', 'Obrigação': '#14b8a6', Outro: '#94a3b8' };
-// ganho/perda: seta, sinal e cor (verde sobe, vermelho desce); % em destaque e € por baixo
+// gain/loss: arrow, sign and colour (green up, red down); % prominent with € underneath
 const chg = (e, p, pill) => {
   const c = e > 0.004 ? 'pos' : e < -0.004 ? 'neg' : '';
   return `<span class="chg ${c}${pill ? ' pill' : ''}"><span class="v"><span class="ar">${c === 'pos' ? '▲' : c === 'neg' ? '▼' : ''}</span>${p == null ? sgn(e) : pct.format(p)}</span>${p == null ? '' : `<small>${sgn(e)}</small>`}</span>`;
 };
-// variação de hoje de um ativo, a partir da variação % do dia
+// an asset's change today, from the day's % change
 const dayOf = h => typeof h.chg === 'number' && h.auto !== false ? { e: h.qty * h.price * (1 - 1 / (1 + h.chg)), p: h.chg } : null;
 const KIND = { ETF: 'ETF', MUTUALFUND: 'ETF', EQUITY: 'Ação', CRYPTOCURRENCY: 'Cripto', BOND: 'Obrigação' };
 const S = { tx: [], inv: [], rec: [], cfg: [], debt: [] };
 const nextYm = ym => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
 const lastDay = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 
-/* ---------- dados ---------- */
+/* ---------- data ---------- */
 async function save(k, o) {
   const a = S[k], i = a.findIndex(x => x.id === o.id);
   i < 0 ? a.push(o) : a[i] = o;
@@ -49,7 +49,7 @@ async function remove(k, id) {
   try { await db.del(k, id); await sync.push({ op: 'del', store: k, id }); } catch (e) { toast('Não apagou: ' + e.message); }
 }
 
-/* ---------- cotações ---------- */
+/* ---------- quotes ---------- */
 let busy = false;
 const api = path => sync.call(path);
 async function refreshPrices(manual) {
@@ -59,7 +59,7 @@ async function refreshPrices(manual) {
   busy = true; $('#refresh').disabled = true; $('#pStatus').textContent = 'A atualizar preços…';
   try {
     const { quotes, errors } = await api('/api/quotes?s=' + encodeURIComponent([...new Set(hs.map(h => h.symbol))].join(',')));
-    // usa a versão mais recente de cada ativo (pode ter mudado enquanto se esperava pelas cotações)
+    // use the latest version of each asset (it may have changed while waiting for quotes)
     for (const h0 of hs) {
       const q = quotes[h0.symbol], h = S.inv.find(x => x.id === h0.id);
       if (q && h) await save('inv', { ...h, price: q.eur, chg: q.change, priceAt: q.time || Date.now(), cur: q.currency });
@@ -72,14 +72,15 @@ async function refreshPrices(manual) {
   } finally { busy = false; $('#refresh').disabled = false; }
 }
 
-/* ---------- vistas ---------- */
-// perfil da sessão: 'all' (tudo) ou 'casa' (só a obra e os investimentos; o servidor garante o resto)
+/* ---------- views ---------- */
+// session role: 'all' (everything) or 'casa' (only the build and investments; the server enforces the rest)
 let ROLE = (() => { try { return localStorage.getItem('carteira.role') || 'all'; } catch { return 'all'; } })();
 const VIEWS = () => ROLE === 'casa' ? ['casa', 'investimentos'] : ['resumo', 'movimentos', 'casa', 'investimentos', 'dividas'];
 function setRole(r) {
   if (!r) return;
   ROLE = r; try { localStorage.setItem('carteira.role', r); } catch {}
   document.body.dataset.role = r; route();
+  $('#delaccX').textContent = r === 'all' ? 'Conta e dados, sem volta · pede password' : 'Só o teu acesso · pede password';
 }
 function route() {
   document.body.dataset.role = ROLE;
@@ -88,12 +89,12 @@ function route() {
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;
 }
 addEventListener('hashchange', route); route();
-// o logo leva ao primeiro ecrã (o Resumo, ou o primeiro a que a conta tem acesso)
+// the logo goes to the first screen (Summary, or the first one the account can access)
 document.getElementById('home').onclick = e => { e.preventDefault(); location.hash = VIEWS()[0]; scrollTo(0, 0); };
 
 const tOf = x => isInv(x) ? 'inv' : x.type;
 const sum = (a, t) => a.filter(x => tOf(x) === t).reduce((s, x) => s + +x.amount, 0);
-// ganho realizado de um ativo: vendas (recebido − custo do vendido) e dividendos
+// an asset's realised gain: sales (proceeds − cost of what was sold) and dividends
 const soldG = h => evo.sellsOf(h).reduce((s, x) => s + x.v - x.cb, 0), divG = h => evo.divsOf(h).reduce((s, x) => s + x.v, 0);
 const port = () => { let v = 0, c = 0, de = 0, db = 0, rs = 0, rd = 0, cs = 0; for (const h of S.inv) { const val = h.qty * h.price, d = dayOf(h); v += val; c += h.qty * h.avg; rs += soldG(h); rd += divG(h); cs += evo.sellsOf(h).reduce((s, x) => s + x.cb, 0); if (d) { de += d.e; db += val - d.e; } } return { v, c, g: v - c, de, dp: db ? de / db : null, hasDay: db > 0, rs, rd, r: rs + rd, cs }; };
 const emptyBox = (msg, btn) => `<div class="empty">${msg}${btn ? '<br><button data-sample>Carregar dados de exemplo</button>' : ''}</div>`;
@@ -104,9 +105,9 @@ const dayLabel = d => {
   const s = t.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
   return s[0].toUpperCase() + s.slice(1);
 };
-// withDate: no Resumo a data vai na linha de baixo; em Movimentos vai no cabeçalho do dia
-// ícones das categorias: cada um tem um nome, o desenho e as palavras que o escolhem sozinho
-// (assim categorias novas já aparecem com um ícone que faz sentido; podes sempre escolher outro)
+// withDate: in Summary the date goes on the second line; in Movements it goes in the day header
+// category icons: each has a title, the keywords that pick it automatically, and the drawing
+// (so new categories get a sensible icon straight away; the user can always choose another)
 const ICONS = {
   obra:     ['Obra', /constru|obra|terreno|materia/, '<path d="M3 18h18"/><path d="M5 18v-3a7 7 0 0 1 14 0v3"/><path d="M10 9V5h4v4"/>'],
   casa:     ['Casa', /casa|renda|habita|condom/, '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'],
@@ -140,7 +141,7 @@ const IC_Q = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5
 const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const svgIc = (p, n = 18) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const catIcons = () => S.cfg.find(c => c.id === 'cats')?.icons || {};
-// o ícone de uma categoria: o que escolheste; senão, o que o nome sugere; senão, uma etiqueta
+// a category's icon: the one chosen; otherwise the one its name suggests; otherwise a tag
 const catIcKey = c => { const k = catIcons()[c]; if (ICONS[k]) return k; const f = fold(c); return Object.keys(ICONS).find(k => ICONS[k][1]?.test(f)) || 'tag'; };
 const catIc = x => svgIc(!x.cat ? IC_Q : ICONS[isInv(x) && !catIcons()[x.cat] ? 'invest' : catIcKey(x.cat)][2]);
 const txItem = (x, withDate) => `<div class="it" tabindex="0" data-tx="${esc(x.id)}"><span class="ic ${!x.cat ? 'warn' : x.type === 'inc' ? 'inc' : isInv(x) ? 'iv' : ''}">${catIc(x)}</span><span class="t"><b>${esc(x.note || x.cat || '—')}</b><small>${x.cat ? esc(x.cat) : '<span class="warn">⚠ Categoria por preencher</span>'}${x.rec ? ' · ↻ mensal' : ''}${withDate ? ' · ' + esc(dShort(x.date)) : ''}</small></span><span class="amt ${txCls(x)}">${x.type === 'inc' ? '+' : '−'}${eur.format(x.amount)}</span></div>`;
@@ -181,7 +182,7 @@ function render() {
   const md = ms.map(k => { const a = S.tx.filter(x => x.date.startsWith(k)); return { k, i: sum(a, 'inc'), e: sum(a, 'exp'), v: sum(a, 'inv') }; });
   const mx = Math.max(1, ...md.map(x => Math.max(x.i, x.e)));
   const e0 = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  // colunas por mês: receitas (verde) e despesas (vermelho); por baixo, o mês e o saldo
+  // columns per month: income (green) and expenses (red); underneath, the month and the balance
   $('#months').innerHTML = md.map(x => {
     const b = x.i - x.e - x.v, c = b > 0.5 ? 'pos' : b < -0.5 ? 'neg' : '', empty = !x.i && !x.e && !x.v, hgt = v => v ? Math.max(2, v / mx * 100) : 0;
     return `<div class="mcol${x.k === m ? ' cur' : ''}" title="${esc(mName(x.k, true))}: receitas ${eur.format(x.i)}, despesas ${eur.format(x.e)}${x.v ? ', investido ' + eur.format(x.v) : ''}"><div class="mbars">${empty ? '' : `${x.i ? `<i class="inc" data-tip="Receitas · ${eur.format(x.i)}" style="height:${hgt(x.i)}%"></i>` : ""}${x.e ? `<i class="exp" data-tip="Despesas · ${eur.format(x.e)}" style="height:${hgt(x.e)}%"></i>` : ""}`}</div><span class="mn">${esc(mName(x.k))}</span><span class="mb ${c}">${empty ? '—' : (b > 0.5 ? '+' : b < -0.5 ? '−' : '') + eShort(Math.abs(b))}</span></div>`;
@@ -190,7 +191,7 @@ function render() {
   const cm = {}; for (const x of mt) if (tOf(x) === 'exp') { const k = x.cat || 'Sem categoria'; cm[k] = (cm[k] || 0) + +x.amount; }
   const rows = Object.keys(cm).map(c => ({ c, v: cm[c] })).sort((a, b) => b.v - a.v), ctot = rows.reduce((t, r) => t + r.v, 0);
   const vmax = Math.max(1, ...rows.map(r => r.v));
-  // gastos por categoria: barras ou circular (escolha guardada no aparelho)
+  // spending by category: bars or pie (choice stored on the device)
   const cv = (() => { try { return localStorage.getItem('carteira.catV') || 'bar'; } catch (e) { return 'bar'; } })();
   for (const bt of document.querySelectorAll('#catV button')) bt.setAttribute('aria-pressed', bt.dataset.v === cv);
   const pc = v => (v / ctot * 100).toLocaleString('pt-PT', { maximumFractionDigits: 0 }) + '%';
@@ -213,20 +214,20 @@ function render() {
   }).join('')}</div>` : emptyBox(fc === '__none' ? 'Todos os movimentos têm categoria. 👍' : 'Nenhum movimento neste filtro.', !S.tx.length));
 
   $('#pVal').textContent = eur.format(p.v);
-  // ganho total = o que está por vender + o que já foi realizado; % sobre tudo o que foi investido
+  // total gain = unrealised + already realised; % over everything ever invested
   $('#pGain').innerHTML = S.inv.length ? chg(p.g + p.r, p.c + p.cs ? (p.g + p.r) / (p.c + p.cs) : 0, true) : '—';
   const hasR = S.inv.some(h => (h.sells || []).length || (h.divs || []).length);
   $('#pRealL').hidden = $('#pReal').hidden = !hasR;
   if (hasR) $('#pReal').innerHTML = `<b class="${p.r > 0 ? 'pos' : p.r < 0 ? 'neg' : ''}">${sgn(p.r)}</b> <span class="sub">${[p.rs || S.inv.some(h => (h.sells || []).length) ? 'vendas ' + sgn(p.rs) : '', p.rd ? 'dividendos ' + eur.format(p.rd) : ''].filter(Boolean).join(' · ')}</span>`;
   $('#pToday').innerHTML = p.hasDay ? chg(p.de, p.dp, true) : '<span class="sub" title="Ainda sem cotações de hoje">—</span>';
   
-  // distribuição por ativo (até 5; o resto junta-se em "Outros")
+  // allocation by asset (up to 5; the rest is grouped as "Outros")
   const DCOL = ['#5b8cff', '#a78bfa', '#f59e0b', '#2dd4bf', '#f472b6'];
   const byV = S.inv.filter(h => h.qty * h.price > 0).map(h => ({ id: h.id, k: h.symbol || h.name, n: h.name, v: h.qty * h.price, g: h.qty * (h.price - h.avg), c: h.qty * h.avg })).sort((a, b) => b.v - a.v);
   const top = byV.length > 5 ? [...byV.slice(0, 4), byV.slice(4).reduce((o, x) => ({ k: 'Outros', n: (byV.length - 4) + ' ativos', v: o.v + x.v, g: o.g + x.g, c: o.c + x.c }), { v: 0, g: 0, c: 0 })] : byV;
   const ae = top.map((x, i) => [x.k, x.v, x.k === 'Outros' ? '#8b8b91' : DCOL[i], x]);
   $('#pCost').textContent = S.inv.length ? eur.format(p.c) : '—';
-  // vista circular: donut com fatias separadas por um pequeno intervalo
+  // pie view: a donut with slices separated by a small gap
   const dv = (() => { try { return localStorage.getItem('carteira.distV') || 'bar'; } catch (e) { return 'bar'; } })();
   $('#pal').dataset.v = dv; for (const b of document.querySelectorAll('#distV button')) b.setAttribute('aria-pressed', b.dataset.v === dv);
   if (dv === 'pie' && p.v) {
@@ -242,9 +243,9 @@ function render() {
   const inv = S.inv.filter(h => h.qty > 0).sort((a, b) => b.qty * b.price - a.qty * a.price);
   const gone = S.inv.filter(h => !(h.qty > 0));
   const goneBox = gone.length ? `<p class="gone"><span class="sub">Já não tens:</span> ${gone.map(h => { const r = soldG(h) + divG(h); return `<button type="button" class="link" data-inv="${esc(h.id)}">${esc(h.symbol || h.name)}</button>${(h.sells || []).length || (h.divs || []).length ? ` <span class="${r > 0 ? 'pos' : r < 0 ? 'neg' : 'sub'}">${sgn(r)}</span>` : ''}`; }).join('<span class="sub"> · </span>')}</p>` : '';
-  // cada posição: ponto da cor da distribuição, nome, valor e peso, ganho
+  // each holding: allocation-colour dot, name, value and weight, gain
   const colOf = k => (ae.find(x => x[0] === k) || [, , '#8b8b91'])[2];
-  // distribuição: barra fina ou gráfico circular (escolha guardada no aparelho)
+  // allocation: thin bar or pie chart (choice stored on the device)
   const iv = (() => { try { return localStorage.getItem('carteira.invV') || 'bar'; } catch (e) { return 'bar'; } })();
   for (const bt of document.querySelectorAll('#invV button')) bt.setAttribute('aria-pressed', bt.dataset.v === iv);
   $('#invV').hidden = !p.v;
@@ -257,17 +258,17 @@ function render() {
     return `<div class="prow" tabindex="0" data-inv="${esc(h.id)}"><span class="pav" style="--c:${col}">${esc(ini)}</span><span class="pn"><b>${esc(h.name || k)}</b><small>${esc(h.symbol || '')}${h.symbol ? ' · ' : ''}${qtyF.format(h.qty)} un. · ${(v / (p.v || 1) * 100).toLocaleString('pt-PT', { maximumFractionDigits: 1 })}%${h.auto === false ? ' · preço manual' : ''}</small></span><span class="pv"><b>${eur.format(v)}</b><small class="${gc}"><span class="gE">${sgn(g)} (</span>${c ? pct.format(g / c) : '—'}<span class="gE">)</span></small></span></div>`;
   }).join('')}</div>${goneBox}` : gone.length ? goneBox : emptyBox('Ainda não tens ativos. Adiciona um ETF, ação ou cripto.', none);
 
-  drawEvo(); drawCasa(); drawDebts();
+  drawEvo(); drawBuild(); drawDebts();
 
-  // no telemóvel as tabelas .stack mostram cada célula com o nome da coluna
+  // on phones, .stack tables show each cell with its column name
   for (const t of document.querySelectorAll('table.stack')) {
     const heads = [...t.rows[0].cells].map(c => c.textContent);
     for (const r of [...t.tBodies[0].rows]) [...r.cells].forEach((c, i) => c.dataset.l = heads[i] || '');
   }
 }
 
-/* ---------- formulários ---------- */
-// categorias para escolher: primeiro as mais usadas neste tipo, depois as habituais
+/* ---------- forms ---------- */
+// categories to choose from: the most used for this type first, then the defaults
 const DEF = { exp: CATS.filter(c => !['Salário', 'Extra', 'Investimentos'].includes(c)), inc: ['Salário', 'Extra'], inv: ['Investimentos'] };
 const myCats = () => S.cfg.find(c => c.id === 'cats')?.map || {};
 function catCount(type) { const n = {}; for (const x of S.tx) if (tOf(x) === type && x.cat) n[x.cat] = (n[x.cat] || 0) + 1; return n; }
@@ -278,7 +279,7 @@ function catsFor(type) {
   return [...new Set([...Object.keys(n).sort((a, b) => n[b] - n[a]), ...(DEF[type] || []), ...extra])];
 }
 
-/* ---------- gerir categorias ---------- */
+/* ---------- manage categories ---------- */
 let catType = 'exp';
 async function saveMany(k, items) {
   for (const o of items) { const a = S[k], i = a.findIndex(x => x.id === o.id); i < 0 ? a.push(o) : a[i] = o; await db.put(k, o); await db.queue({ op: 'put', store: k, id: o.id, data: o }); }
@@ -287,7 +288,7 @@ async function saveMany(k, items) {
 const catsDoc = () => S.cfg.find(c => c.id === 'cats') || { id: 'cats' };
 const setMyCats = (type, list, icons) => save('cfg', { ...catsDoc(), id: 'cats', map: { ...myCats(), [type]: list }, ...(icons ? { icons } : {}) });
 const setCatIcon = (c, k) => save('cfg', { ...catsDoc(), id: 'cats', icons: { ...catIcons(), [c]: k } });
-// escolher ícone: uma grelha que abre por baixo da categoria (ou da nova categoria)
+// icon picker: a grid that opens below the category (or the new category)
 let newIc = null, pickFor = null;
 const icPicker = cur => '<div class="icpick" role="listbox" aria-label="Ícone">' + Object.entries(ICONS).map(([k, [t, , p]]) => '<button type="button" role="option" data-ic="' + k + '" title="' + t + '" aria-label="' + t + '" aria-selected="' + (k === cur) + '">' + svgIc(p, 20) + '</button>').join('') + '</div>';
 function drawNewIc() { const k = newIc || catIcKey($('#catNewName').value.trim()); $('#catNewIc').innerHTML = svgIc(ICONS[k][2]); $('#catNewPick').innerHTML = pickFor === '' ? icPicker(k) : ''; }
@@ -359,11 +360,11 @@ function openTx(x) {
 function openInv(h) {
   edInv = h; $('#fInv').reset(); const f = $('#fInv').elements;
   $('#dInvT').innerHTML = h ? esc(h.name || h.symbol) + (h.symbol ? '<small class="dsym">' + (h.name ? esc(h.symbol) : '') + '<span id="mkt"></span></small>' : '') : 'Novo ativo'; $('#delInv').hidden = !h;
-  $('#sq').closest('label').hidden = !!h; // a pesquisa só serve para um ativo novo
+  $('#sq').closest('label').hidden = !!h; // search only applies to a new asset
   $('#sres').innerHTML = ''; $('#sq').value = ''; $('#qInfo').textContent = '';
   $('#buyBox').hidden = !h; $('#buyBox').open = false; $('#bQty').value = ''; $('#bPx').value = ''; $('#bDate').value = today(); workBuys = [...(h?.buys || [])]; workSells = [...(h?.sells || [])]; workDivs = [...(h?.divs || [])]; $('#fInv').elements.bk.value = 'b'; bKind(); drawLots();
   if (h) { f.symbol.value = h.symbol || ''; f.kind.value = h.kind; f.title.value = h.name; f.qty.value = h.qty; f.avg.value = h.avg; f.price.value = h.price; f.auto.checked = h.auto !== false; }
-  // num ativo que já existe, os números são só para ler; corrigir à mão fica escondido
+  // for an existing asset the numbers are read-only; manual correction stays hidden
   $('#invFields').hidden = !!h; $('#invFix').hidden = !h; $('#invSum').hidden = !h; invSumDraw();
   $('#dInv').showModal();
   assetChart(h);
@@ -374,7 +375,7 @@ $('#fTx').addEventListener('submit', e => {
   const tx = { id: edTx?.id || uid(), type: f.type.value, amount: +f.amount.value, date: f.date.value, cat: (f.cat.value === '__new' ? f.catNew.value : f.cat.value).trim(), note: f.note.value.trim(), at: edTx?.at || Date.now() };
   const old = edTx?.rec && S.rec.find(r => r.id === edTx.rec);
   if (f.rep.checked) {
-    // a regra guarda o último mês já lançado, para não duplicar
+    // the rule stores the last month already posted, to avoid duplicates
     const r = { id: old?.id || uid(), type: tx.type, amount: tx.amount, cat: tx.cat, note: tx.note, day: +tx.date.slice(8), last: old ? old.last : tx.date.slice(0, 7) };
     if (r.last < tx.date.slice(0, 7)) r.last = tx.date.slice(0, 7);
     save('rec', r); tx.rec = r.id;
@@ -421,9 +422,9 @@ $('#delTx').onclick = () => { const x = edTx; remove('tx', x.id); $('#dTx').clos
 $('#delInv').onclick = () => { const h = edInv; if (!h) return; const n = (h.buys || []).length + (h.sells || []).length + (h.divs || []).length; if (!confirm('Apagar ' + (h.name || h.symbol) + (h.symbol && h.name ? ' (' + h.symbol + ')' : '') + '?' + (n ? ' As ' + n + ' transações registadas também são apagadas.' : ''))) return; remove('inv', h.id); $('#dInv').close(); toast((h.symbol || h.name) + ' apagado.', () => save('inv', h)); };
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 $('#addTx').onclick = () => openTx(null); $('#addInv').onclick = () => openInv(null);
-// antes de gravar preços, traz as últimas alterações (do outro dispositivo) para não as sobrepor
+// before saving prices, pull the latest changes (from the other device) so they are not overwritten
 $('#refresh').onclick = async () => { await sync.pull(); refreshPrices(true); };
-/* filtros dos movimentos: mês (com setas), tipo, categoria e pesquisa */
+/* movement filters: month (with arrows), type, category and search */
 const cap = t => t[0].toUpperCase() + t.slice(1);
 let fMonthV = curMonth();
 function setFilters(m, t, c) { fMonthV = m; $('#fType').value = t; $('#fCat').value = c; $('#fQ').value = ''; }
@@ -434,12 +435,12 @@ function fillFilters() {
   $('#fMonth').value = fMonthV;
   const i = ms.indexOf(fMonthV);
   $('#fPrev').disabled = !!fMonthV && i >= ms.length - 1; $('#fNext').disabled = !fMonthV || i <= 0;
-  // tipo
+  // type
   const ft = $('#fType').value, fc = $('#fCat').value;
   $('#fTS').value = ft;
   $('#fTIc').innerHTML = svgIc(ft ? ICONS[{ exp: 'compras', inc: 'salario', inv: 'invest' }[ft]][2] : '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>');
   $('#fTL').classList.toggle('on', !!ft);
-  // categorias usadas neste tipo, pela ordem da lista de escolha
+  // categories used in this type, in picker order
   const used = new Set(S.tx.filter(x => x.cat && (!ft || tOf(x) === ft)).map(x => x.cat));
   const cats = [...new Set([...(ft ? catsFor(ft) : ['exp', 'inc', 'inv'].flatMap(catsFor)).filter(c => used.has(c)), ...used])];
   if (fc && fc !== '__none' && !cats.includes(fc)) cats.unshift(fc);
@@ -454,7 +455,7 @@ $('#fPrev').onclick = () => { const ms = monthList(), i = ms.indexOf(fMonthV); f
 $('#fNext').onclick = () => { const ms = monthList(), i = ms.indexOf(fMonthV); if (i > 0) fMonthV = ms[i - 1]; render(); };
 $('#fTS').addEventListener('change', () => {
   const t = $('#fTS').value, c = $('#fCat').value; $('#fType').value = t;
-  // a categoria escolhida fica só se existir neste tipo
+  // the chosen category is kept only if it exists in this type
   if (t && c && !S.tx.some(x => tOf(x) === t && (c === '__none' ? !x.cat : x.cat === c))) $('#fCat').value = '';
   render();
 });
@@ -474,7 +475,7 @@ document.addEventListener('click', e => {
   remove('rec', r.id); toast('Recorrente parado. Os movimentos já lançados ficam.', () => save('rec', r));
 });
 
-/* ---------- recorrentes: lança os meses em falta até hoje ---------- */
+/* ---------- recurring: post the missing months up to today ---------- */
 async function runRecurring() {
   let n = 0;
   for (const r0 of [...S.rec]) {
@@ -482,7 +483,7 @@ async function runRecurring() {
     for (let m = nextYm(r.last); m <= curMonth(); m = nextYm(m)) {
       const date = m + '-' + pad(Math.min(r.day, lastDay(m)));
       if (date > today()) break;
-      // id fixo por regra e mês: se dois dispositivos lançarem ao mesmo tempo, não duplica
+      // fixed id per rule and month: two devices posting at once do not create duplicates
       await save('tx', { id: r.id + '-' + m, type: r.type, amount: r.amount, date, cat: r.cat, note: r.note, rec: r.id, at: Date.now() });
       r.last = m; n++;
     }
@@ -492,7 +493,7 @@ async function runRecurring() {
 }
 
 
-/* ---------- transações do ativo: compras, vendas e dividendos ---------- */
+/* ---------- asset transactions: buys, sells and dividends ---------- */
 const dPT = d => new Date(d + 'T12:00').toLocaleDateString('pt-PT');
 function invSumDraw() {
   if (!edInv) return;
@@ -530,7 +531,7 @@ $('#lotRows').onclick = e => {
     f.qty.value = +Math.max(0, q1).toFixed(8); f.avg.value = q1 > 1e-9 ? +((q0 * a0 - x.c) / q1).toFixed(4) : 0;
     workBuys.splice(i, 1);
   } else if (t === 's') {
-    // desfazer a venda: as unidades voltam, ao custo que tinham
+    // undoing a sale: the units come back at their original cost
     const x = workSells[i];
     if (!confirm(`Apagar a venda de ${qtyF.format(x.q)} a ${dPT(x.d)}? As unidades voltam à posição.` + note)) return;
     const q1 = q0 + x.q;
@@ -544,7 +545,7 @@ $('#lotRows').onclick = e => {
   drawLots();
 };
 
-/* ---------- registar compra (recalcula o preço médio), venda ou dividendo ---------- */
+/* ---------- record a buy (recalculates the average price), sell or dividend ---------- */
 function bKind() {
   const k = $('#fInv').elements.bk.value;
   $('#bQtyL').hidden = k === 'd';
@@ -562,7 +563,7 @@ $('#bAdd').onclick = () => {
   } else if (k === 's') {
     if (!(q > 0 && p >= 0 && $('#bPx').value !== '')) { $('#qInfo').textContent = 'Indica a quantidade vendida e o total recebido.'; return; }
     if (q > q0 + 1e-9) { $('#qInfo').textContent = `Só tens ${qtyF.format(q0)} unidades.`; return; }
-    // custo médio: as unidades vendidas saem ao preço médio, que não muda
+    // average cost: sold units leave at the average price, which does not change
     const cb = q * a0, g = p - cb;
     workSells.push({ d, q, v: p, cb });
     f.qty.value = +Math.max(0, q0 - q).toFixed(8);
@@ -581,23 +582,22 @@ $('#catV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) retu
 $('#invV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.invV', b.dataset.v); } catch (x) {} render(); };
 $('#distV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.distV', b.dataset.v); } catch (x) {} render(); };
 
-/* ---------- dívidas ---------- */
-const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const monTxt = d => MES[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
+/* ---------- debts ---------- */
+const MONTHS_LONG = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const monthText = d => MONTHS_LONG[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
 const paysOf = x => (x.pays || []).filter(p => p && p.d && p.v > 0).sort((a, b) => a.d.localeCompare(b.d));
 const debtSt = x => { const ps = paysOf(x), paid = ps.reduce((s, p) => s + +p.v, 0); return { ps, paid, left: Math.max(0, x.total - paid), p: x.total ? Math.min(1, paid / x.total) : 0 }; };
-// quando acabas de pagar `left` a `m` €/mês (o primeiro pagamento no próximo mês)
-const payoff = (left, m) => { if (!(m > 0)) return null; const n = Math.ceil(left / m - 1e-9), d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return { n, txt: MES[d.getMonth()] + ' de ' + d.getFullYear() }; };
-const nMeses = n => { const y = Math.floor(n / 12), m = n % 12; return [y ? y + (y === 1 ? ' ano' : ' anos') : '', m ? m + (m === 1 ? ' mês' : ' meses') : ''].filter(Boolean).join(' e '); };
+// when `left` is paid off at `m` €/month (first payment next month)
+const payoff = (left, m) => { if (!(m > 0)) return null; const n = Math.ceil(left / m - 1e-9), d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return { n, txt: MONTHS_LONG[d.getMonth()] + ' de ' + d.getFullYear() }; };
+const monthsText = n => { const y = Math.floor(n / 12), m = n % 12; return [y ? y + (y === 1 ? ' ano' : ' anos') : '', m ? m + (m === 1 ? ' mês' : ' meses') : ''].filter(Boolean).join(' e '); };
 const simKey = id => 'carteira.sim.' + id;
 const simVal = (id, left) => +localStorage.getItem(simKey(id)) || Math.max(100, Math.ceil(left / 60 / 50) * 50);
 function simOut(x, left, m) {
   const p = payoff(left, m);
-  return p ? `Acabas em <b>${p.txt}</b> <span class="sub">(daqui a ${nMeses(p.n)})</span>` : '<span class="sub">Escreve quanto podes pagar por mês.</span>';
+  return p ? `Acabas em <b>${p.txt}</b> <span class="sub">(daqui a ${monthsText(p.n)})</span>` : '<span class="sub">Escreve quanto podes pagar por mês.</span>';
 }
-// gráfico do que falta pagar, em degraus, do início até hoje
-// o que falta pagar ao longo do tempo: degraus até hoje (o que pagaste) e, a tracejado,
-// o caminho até zero se pagares `m` €/mês a partir do próximo mês
+// chart of the outstanding balance over time: steps up to today (what was paid) and, dashed,
+// the path to zero when paying `m` €/month from next month
 function debtChart(x, st, m) {
   const t0 = Date.parse(x.start + '-01'), now = Date.now(), W = 600, H = 150, T = 8, B = 8;
   if (!(now > t0)) return '';
@@ -616,7 +616,7 @@ function debtChart(x, st, m) {
       <line x1="${xNow}" x2="${xNow}" y1="${T}" y2="${H - B}" class="nw" vector-effect="non-scaling-stroke"/></svg>
       <span class="dyl" style="top:${(Y(x.total) / H * 100).toFixed(1)}%">${eur0.format(x.total)}</span>
       ${st.left > 0 ? `<span class="dyl now" style="top:${(Y(st.left) / H * 100).toFixed(1)}%;left:${pct(Math.min(xNow, W - 90))}">falta ${eur0.format(st.left)}</span>` : ''}</div>
-    <div class="dax"><span style="left:0">${monTxt(x.start + '-01')}</span>${p ? `<span style="left:${pct(xNow)}" class="c">hoje</span><span style="right:0" class="e">${p.txt}</span>` : '<span style="right:0">hoje</span>'}</div></div>`;
+    <div class="dax"><span style="left:0">${monthText(x.start + '-01')}</span>${p ? `<span style="left:${pct(xNow)}" class="c">hoje</span><span style="right:0" class="e">${p.txt}</span>` : '<span style="right:0">hoje</span>'}</div></div>`;
 }
 function drawDebts() {
   const L = [...S.debt].sort((a, b) => debtSt(b).left - debtSt(a).left);
@@ -626,20 +626,20 @@ function drawDebts() {
   const yAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
   $('#dList').innerHTML = L.map(x => {
     const st = debtSt(x), last = st.ps.at(-1), y12 = st.ps.filter(p => p.d >= yAgo).reduce((s, p) => s + +p.v, 0), rate = y12 / 12;
-    const eta = st.left <= 0 ? '<b class="pos">Paga ✓</b>' : rate > 0 ? (() => { const n = Math.ceil(st.left / rate), d = new Date(); d.setMonth(d.getMonth() + n); return `Ao ritmo do último ano (${eur0.format(rate)}/mês), acabas em <b>${MES[d.getMonth()]} de ${d.getFullYear()}</b>.`; })() : 'Sem pagamentos no último ano.';
+    const eta = st.left <= 0 ? '<b class="pos">Paga ✓</b>' : rate > 0 ? (() => { const n = Math.ceil(st.left / rate), d = new Date(); d.setMonth(d.getMonth() + n); return `Ao ritmo do último ano (${eur0.format(rate)}/mês), acabas em <b>${MONTHS_LONG[d.getMonth()]} de ${d.getFullYear()}</b>.`; })() : 'Sem pagamentos no último ano.';
     return `<div class="card debt">
-      <div class="dh"><div><h3>${esc(x.name)}</h3><span class="sub">${x.to ? esc(x.to) + ' · ' : ''}desde ${monTxt(x.start + '-01')}</span></div><div class="r"><button type="button" class="link" data-debt-ed="${esc(x.id)}">Editar</button><button type="button" class="pri sm" data-pay-add="${esc(x.id)}">+ Pagamento</button></div></div>
+      <div class="dh"><div><h3>${esc(x.name)}</h3><span class="sub">${x.to ? esc(x.to) + ' · ' : ''}desde ${monthText(x.start + '-01')}</span></div><div class="r"><button type="button" class="link" data-debt-ed="${esc(x.id)}">Editar</button><button type="button" class="pri sm" data-pay-add="${esc(x.id)}">+ Pagamento</button></div></div>
       <div class="dnums"><div><span class="lbl">Falta pagar</span><b class="dleft">${eur.format(st.left)}</b></div><div><span class="lbl">Pago</span><b>${eur.format(st.paid)}</b></div><div><span class="lbl">Total</span><b>${eur.format(x.total)}</b></div></div>
       <div class="cbar"><i style="width:${st.p * 100}%" class="ok"></i></div>
-      <p class="sub deta">${Math.round(st.p * 100)}% pago${last ? ` · último pagamento: ${eur.format(last.v)} em ${monTxt(last.d)}` : ''}. ${eta}</p>
+      <p class="sub deta">${Math.round(st.p * 100)}% pago${last ? ` · último pagamento: ${eur.format(last.v)} em ${monthText(last.d)}` : ''}. ${eta}</p>
       ${st.left > 0 ? (() => {
         const mine = Math.round(rate), cur = simVal(x.id, st.left);
         const opts = [...new Set([mine, 250, 500, 1000, 2000].filter(v => v > 0 && v < st.left))].sort((a, b) => a - b);
         return `<div class="dsim"><div class="dsq"><label>Se pagares por mês<span class="money"><input type="number" min="1" step="50" inputmode="decimal" value="${cur}" data-sim="${esc(x.id)}" data-left="${st.left}"><i>€</i></span></label><p class="dsr" id="sim-${esc(x.id)}">${simOut(x, st.left, cur)}</p></div>
-          <table class="dst"><thead><tr><th>Por mês</th><th>Acabas em</th><th class="n">Tempo</th></tr></thead><tbody>${opts.map(v => { const p = payoff(st.left, v); return `<tr class="${v === mine ? 'me' : ''}" data-simset="${esc(x.id)}|${v}"><td>${eur0.format(v)}${v === mine ? ' <span class="sub">· o teu ritmo</span>' : ''}</td><td>${p.txt}</td><td class="n">${nMeses(p.n)}</td></tr>`; }).join('')}</tbody></table></div>`;
+          <table class="dst"><thead><tr><th>Por mês</th><th>Acabas em</th><th class="n">Tempo</th></tr></thead><tbody>${opts.map(v => { const p = payoff(st.left, v); return `<tr class="${v === mine ? 'me' : ''}" data-simset="${esc(x.id)}|${v}"><td>${eur0.format(v)}${v === mine ? ' <span class="sub">· o teu ritmo</span>' : ''}</td><td>${p.txt}</td><td class="n">${monthsText(p.n)}</td></tr>`; }).join('')}</tbody></table></div>`;
       })() : ''}
       <div id="dch-${esc(x.id)}">${debtChart(x, st, simVal(x.id, st.left))}</div>
-      <details class="dpays"><summary>${st.ps.length} ${st.ps.length === 1 ? 'pagamento' : 'pagamentos'}</summary><div class="itl">${st.ps.slice().reverse().map(p => `<div class="it" tabindex="0" data-pay="${esc(x.id)}|${esc(p.id)}"><span class="t"><b>${monTxt(p.d)}</b><small>${new Date(p.d + 'T12:00').toLocaleDateString('pt-PT')}</small></span><span></span><span class="amt">${eur.format(p.v)}</span></div>`).join('')}</div></details>
+      <details class="dpays"><summary>${st.ps.length} ${st.ps.length === 1 ? 'pagamento' : 'pagamentos'}</summary><div class="itl">${st.ps.slice().reverse().map(p => `<div class="it" tabindex="0" data-pay="${esc(x.id)}|${esc(p.id)}"><span class="t"><b>${monthText(p.d)}</b><small>${new Date(p.d + 'T12:00').toLocaleDateString('pt-PT')}</small></span><span></span><span class="amt">${eur.format(p.v)}</span></div>`).join('')}</div></details>
     </div>`;
   }).join('');
 }
@@ -674,7 +674,7 @@ document.addEventListener('click', e => {
   const [di, pi] = a.dataset.pay.split('|'), d = S.debt.find(x => x.id === di); openPay(d, (d.pays || []).find(p => p.id === pi));
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-pay]')) e.target.click(); });
-// simulador: atualiza só a frase, para não perder o foco do campo
+// simulator: only updates the sentence, so the input keeps focus
 document.addEventListener('input', e => {
   const i = e.target.closest('[data-sim]'); if (!i) return;
   try { localStorage.setItem(simKey(i.dataset.sim), +i.value || ''); } catch {}
@@ -688,11 +688,11 @@ document.addEventListener('click', e => {
   i.value = v; i.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-/* cores das categorias, iguais nas barras e no círculo: por ordem de valor; acima de 6, da 6.ª em diante fica cinzento ("Outras") */
+/* category colours, shared by bars and pie: by value order; beyond 6, the 6th onwards is grey ("Outras") */
 const CATCOL = ['#5b8cff', '#a78bfa', '#f59e0b', '#2dd4bf', '#f472b6', '#a3e635'];
 const catCol = (i, n) => n > 6 && i >= 5 ? '#8b8b91' : CATCOL[i];
 
-/* gráfico circular de categorias, partilhado (até 6 fatias; o resto junta-se em "Outras") */
+/* shared category pie chart (up to 6 slices; the rest is grouped as "Outras") */
 function pieHtml(rows, tot, top, bot, attr) {
   const COL = ['#5b8cff', '#a78bfa', '#f59e0b', '#2dd4bf', '#f472b6'];
   const cr = rows.length > 6 ? [...rows.slice(0, 5), { c: 'Outras', v: rows.slice(5).reduce((t, r) => t + r.v, 0), o: true }] : rows;
@@ -700,32 +700,32 @@ function pieHtml(rows, tot, top, bot, attr) {
   return `<div class="cpie"><svg viewBox="0 0 132 132" width="150" height="150" role="img" aria-label="Distribuição por categoria"><g transform="rotate(-90 66 66)">${cr.map((r, i) => { const len = r.v / (tot || 1) * C, seg = `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${col(r, i)}" stroke-width="12" stroke-dasharray="${Math.max(0.8, len - gap)} ${C}" stroke-dashoffset="${-off}"><title>${esc(r.c)} · ${pc(r.v)}</title></circle>`; off += len; return seg; }).join('')}</g><text x="66" y="65" text-anchor="middle" class="dn1 cpt">${top}</text><text x="66" y="80" text-anchor="middle" class="dn2">${bot}</text></svg><div class="cleg">${cr.map((r, i) => `<div ${r.o ? '' : attr(r)} style="--c:${col(r, i)}"><span class="ck">${r.s ? `<span class="lfull">${esc(r.c)}</span><span class="lsym">${esc(r.s)}</span>` : esc(r.c)}</span><span class="n">${eur.format(r.v)}<small>${pc(r.v)}</small></span></div>`).join('')}</div></div>`;
 }
 
-/* ---------- obra da casa ---------- */
-const isCasa = x => x.type === 'exp' && x.cat === CASA;
+/* ---------- house build ---------- */
+const isBuild = x => x.type === 'exp' && x.cat === BUILD_CAT;
 let cFilt = '';
-function drawCasa() {
-  const all = S.tx.filter(isCasa).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+function drawBuild() {
+  const all = S.tx.filter(isBuild).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
   const tot = all.reduce((s, x) => s + +x.amount, 0), ym = today().slice(0, 7);
-  const mesL = all.filter(x => x.date.startsWith(ym)), mes = mesL.reduce((s, x) => s + +x.amount, 0);
+  const monthRows = all.filter(x => x.date.startsWith(ym)), monthSpent = monthRows.reduce((s, x) => s + +x.amount, 0);
   const first = all.at(-1)?.date.slice(0, 7);
-  // meses desde a primeira despesa até hoje
+  // months from the first expense to today
   const months = []; if (first) for (let m = first; m <= ym; m = nextYm(m)) months.push(m);
   const byM = {}; for (const x of all) { const k = x.date.slice(0, 7); byM[k] = (byM[k] || 0) + +x.amount; }
   const big = all.reduce((m, x) => (!m || +x.amount > +m.amount ? x : m), null);
-  $('#cTot').textContent = eur.format(tot); $('#cMes').textContent = eur.format(mes); $('#cN').textContent = all.length;
+  $('#cTot').textContent = eur.format(tot); $('#cMes').textContent = eur.format(monthSpent); $('#cN').textContent = all.length;
   $('#cAvg').textContent = months.length ? eur.format(tot / months.length) : '—';
-  $('#cSub').textContent = all.length ? 'Desde ' + monTxt(first + '-01') + (big ? ' · maior despesa: ' + (big.desc || big.sub || '') + ' (' + eur.format(+big.amount) + ')' : '') : 'Ainda sem despesas registadas.';
-  // colunas: gasto em cada um dos últimos 6 meses
+  $('#cSub').textContent = all.length ? 'Desde ' + monthText(first + '-01') + (big ? ' · maior despesa: ' + (big.desc || big.sub || '') + ' (' + eur.format(+big.amount) + ')' : '') : 'Ainda sem despesas registadas.';
+  // columns: spending in each of the last 6 months
   const m6 = []; { const d = new Date(); for (let i = 5; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); m6.push(x.getFullYear() + '-' + pad(x.getMonth() + 1)); } }
   const cmx = Math.max(1, ...m6.map(k => byM[k] || 0)), e0c = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
   $('#cMonths').innerHTML = m6.map(k => { const v = byM[k] || 0; return `<div class="mcol${k === ym ? ' cur' : ''}" title="${esc(mName(k, true))}: ${eur.format(v)}"><div class="mbars">${v ? `<i class="exp" data-tip="${eur.format(v)}" style="height:${Math.max(2, v / cmx * 100)}%"></i>` : ''}</div><span class="mn">${esc(mName(k))}</span><span class="mb">${v ? eShort(v) : '—'}</span></div>`; }).join('');
-  // orçamento (opcional), guardado na config da casa
+  // budget (optional), stored in the build config
   const bud = +(S.cfg.find(c => c.id === 'casa')?.budget) || 0;
   if (bud) {
     const p = tot / bud, left = bud - tot;
     $('#cBud').innerHTML = `<div class="cbh"><span class="lbl">Orçamento da obra</span><button type="button" class="link" id="cBudE">alterar</button></div><div class="cbar"><i style="width:${Math.min(100, p * 100)}%" class="${p > 1 ? 'over' : p > 0.85 ? 'near' : ''}"></i></div><div class="cbt"><b>${Math.round(p * 100)}%</b> de ${eur0.format(bud)} · ${left >= 0 ? 'faltam ' + eur0.format(left) : '<span class="neg">passou ' + eur0.format(-left) + '</span>'}</div>`;
   } else $('#cBud').innerHTML = `<button type="button" class="link" id="cBudE">+ Definir um orçamento para a obra</button>`;
-  // por categoria e por fornecedor
+  // by category and by supplier
   const group = key => { const g = {}; for (const x of all) { const k = key(x); g[k] = (g[k] || { v: 0, n: 0 }); g[k].v += +x.amount; g[k].n++; } return Object.entries(g).map(([c, o]) => ({ c, ...o })).sort((a, b) => b.v - a.v); };
   const bars = (rows, filt) => { const vmax = Math.max(1, ...rows.map(r => r.v)); return rows.length ? rows.map(({ c, v, n }) => `<div class="brw${filt ? ' cpick' : ''}${filt && cFilt === c ? ' on' : ''}" ${filt ? `data-cfilt="${esc(c)}" tabindex="0" title="Ver só ${esc(c)}"` : ''}><span class="bn">${esc(c)}<small class="sub"> · ${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)} <span class="sub">${Math.round(v / (tot || 1) * 100)}%</span></span><span class="trk"><i style="width:${v / vmax * 100}%"></i></span></div>`).join('') : '<div class="empty">Sem dados.</div>'; };
   const tv = (() => { try { return localStorage.getItem('carteira.cTypV') || 'bar'; } catch (e) { return 'bar'; } })();
@@ -735,7 +735,7 @@ function drawCasa() {
   if (!trows.length) $('#cTypes').innerHTML = '<div class="empty">Sem dados.</div>';
   else if (tv === 'pie') $('#cTypes').innerHTML = pieHtml(trows.map(r => ({ c: r.c, v: r.v })), tot, e0c.format(tot), 'no total', r => `class="crowp${cFilt === r.c ? ' on' : ''}" ${tattr(r.c)}`);
   else $('#cTypes').innerHTML = trows.map(({ c, v, n }, i) => `<div style="--c:${catCol(i, trows.length)}" class="crow2${cFilt === c ? ' on' : ''}" ${tattr(c)}><div class="ct"><span>${esc(c)}<small class="sub"> · ${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)}<small>${tp(v)}</small></span></div><span class="cbar"><i style="width:${v / tmax * 100}%"></i></span></div>`).join('');
-  // lista agrupada por mês, com filtro por categoria
+  // list grouped by month, with a category filter
   const cats = [...new Set(all.map(x => x.sub || 'Outros'))].sort();
   if (cFilt && !cats.includes(cFilt)) cFilt = '';
   $('#cFilt').innerHTML = '<option value="">Todas as categorias</option>' + cats.map(c => `<option${c === cFilt ? ' selected' : ''}>${esc(c)}</option>`).join('');
@@ -743,30 +743,30 @@ function drawCasa() {
   $('#cFIc').innerHTML = svgIc(cFilt ? ICONS[catIcKey(cFilt)][2] : ICONS.tag[2]);
   const list = cFilt ? all.filter(x => (x.sub || 'Outros') === cFilt) : all;
   const gm = []; for (const x of list) { const k = x.date.slice(0, 7); if (gm.at(-1)?.k !== k) gm.push({ k, xs: [] }); gm.at(-1).xs.push(x); }
-  $('#cList').innerHTML = list.length ? gm.map(g => `<div class="cgm"><div class="cgh"><span>${monTxt(g.k + '-01')}</span><b>${eur.format(g.xs.reduce((s, x) => s + +x.amount, 0))}</b></div><div class="itl">${g.xs.map(x => `<div class="it" tabindex="0" data-casa="${esc(x.id)}"><span class="ic">${esc((x.sub || 'O')[0])}</span><span class="t"><b>${esc(x.note || x.sub || 'Despesa')}</b><small>${[x.forn, x.sub || 'Outros', new Date(x.date + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }), x.doc].filter(Boolean).map(esc).join(' · ')}</small></span><span class="amt neg">−${eur.format(x.amount)}</span></div>`).join('')}</div></div>`).join('')
+  $('#cList').innerHTML = list.length ? gm.map(g => `<div class="cgm"><div class="cgh"><span>${monthText(g.k + '-01')}</span><b>${eur.format(g.xs.reduce((s, x) => s + +x.amount, 0))}</b></div><div class="itl">${g.xs.map(x => `<div class="it" tabindex="0" data-casa="${esc(x.id)}"><span class="ic">${esc((x.sub || 'O')[0])}</span><span class="t"><b>${esc(x.note || x.sub || 'Despesa')}</b><small>${[x.forn, x.sub || 'Outros', new Date(x.date + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }), x.doc].filter(Boolean).map(esc).join(' · ')}</small></span><span class="amt neg">−${eur.format(x.amount)}</span></div>`).join('')}</div></div>`).join('')
     : '<div class="empty">Ainda não há despesas da obra. Carrega em <b>+ Despesa</b>.</div>';
 }
-$('#cTypV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.cTypV', b.dataset.v); } catch (x) {} drawCasa(); };
-$('#cFilt').onchange = e => { cFilt = e.target.value; drawCasa(); };
-document.addEventListener('click', e => { const r = e.target.closest('[data-cfilt]'); if (!r) return; cFilt = cFilt === r.dataset.cfilt ? '' : r.dataset.cfilt; drawCasa(); $('#cList').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
-let edCasa = null;
-function openCasa(x) {
-  edCasa = x; const f = $('#fCasa'); f.reset(); const e = f.elements;
-  e.sub.innerHTML = CTYPES.map(t => `<option${t === (x?.sub || 'Outros') ? ' selected' : ''}>${esc(t)}</option>`).join('');
-  if (x?.sub && !CTYPES.includes(x.sub)) e.sub.insertAdjacentHTML('afterbegin', `<option selected>${esc(x.sub)}</option>`);
+$('#cTypV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.cTypV', b.dataset.v); } catch (x) {} drawBuild(); };
+$('#cFilt').onchange = e => { cFilt = e.target.value; drawBuild(); };
+document.addEventListener('click', e => { const r = e.target.closest('[data-cfilt]'); if (!r) return; cFilt = cFilt === r.dataset.cfilt ? '' : r.dataset.cfilt; drawBuild(); $('#cList').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+let edBuild = null;
+function openBuild(x) {
+  edBuild = x; const f = $('#fCasa'); f.reset(); const e = f.elements;
+  e.sub.innerHTML = BUILD_TYPES.map(t => `<option${t === (x?.sub || 'Outros') ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  if (x?.sub && !BUILD_TYPES.includes(x.sub)) e.sub.insertAdjacentHTML('afterbegin', `<option selected>${esc(x.sub)}</option>`);
   e.amount.value = x?.amount ?? ''; e.date.value = x?.date || today(); e.note.value = x?.note || ''; e.forn.value = x?.forn || '';
   $('#dCasaT').textContent = x ? (x.note || 'Despesa da obra') : 'Nova despesa da obra'; $('#delCasa').hidden = !x;
   $('#dCasa').showModal(); e.amount.focus();
 }
-$('#addCasa').onclick = () => openCasa(null);
+$('#addCasa').onclick = () => openBuild(null);
 $('#fCasa').addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.elements;
-  save('tx', { ...(edCasa || {}), id: edCasa?.id || uid(), type: 'exp', cat: CASA, sub: f.sub.value, amount: +f.amount.value, date: f.date.value, note: f.note.value.trim(), forn: f.forn.value.trim(), at: edCasa?.at || Date.now() });
+  save('tx', { ...(edBuild || {}), id: edBuild?.id || uid(), type: 'exp', cat: BUILD_CAT, sub: f.sub.value, amount: +f.amount.value, date: f.date.value, note: f.note.value.trim(), forn: f.forn.value.trim(), at: edBuild?.at || Date.now() });
   $('#dCasa').close();
 });
-$('#delCasa').onclick = () => { if (!edCasa || !confirm('Apagar esta despesa da obra?')) return; remove('tx', edCasa.id); $('#dCasa').close(); };
+$('#delCasa').onclick = () => { if (!edBuild || !confirm('Apagar esta despesa da obra?')) return; remove('tx', edBuild.id); $('#dCasa').close(); };
 document.addEventListener('click', e => {
-  const r = e.target.closest('[data-casa]'); if (r) return openCasa(S.tx.find(x => x.id === r.dataset.casa));
+  const r = e.target.closest('[data-casa]'); if (r) return openBuild(S.tx.find(x => x.id === r.dataset.casa));
   if (e.target.id === 'cBudE') {
     const cur = +(S.cfg.find(c => c.id === 'casa')?.budget) || '';
     const v = prompt('Orçamento total da obra (€). Deixa vazio para tirar.', cur);
@@ -777,15 +777,15 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-casa]')) e.target.click(); });
 
-/* ---------- gráfico de um ativo (na janela do ativo) ---------- */
-// histórico de 5 anos por símbolo, guardado no aparelho durante 6 horas
+/* ---------- asset chart (in the asset dialog) ---------- */
+// 5-year history per symbol, cached on the device for 6 hours
 const AR = [['1D', 'Dia', 0], ['1S', 'Semana', 0], ['1M', 'Mês', 31], ['6M', '6 meses', 183], ['1A', '1 ano', 366], ['5A', '5 anos', 1827], ['T', 'Máx', 0]];
 const INTRA = { '1D': '1d', '1S': '5d' };
 let aIntra = {}; const aIntraP = {};
 async function loadIntra(h, r) {
   const k = h.symbol + '|' + r;
   if (aIntra[k] && Date.now() - aIntra[k].at < 5 * 60e3) return aIntra[k];
-  // um só pedido de cada vez por símbolo e período
+  // one request at a time per symbol and period
   const x = await (aIntraP[k] ||= api('/api/intraday?s=' + encodeURIComponent(h.symbol) + '&r=' + INTRA[r]).finally(() => delete aIntraP[k]));
   if (!x.t?.length) throw new Error('sem dados');
   return (aIntra[k] = { at: Date.now(), base: x.base, mk: x.mk, pts: x.t.map((t, i) => ({ d: new Date(t).toISOString(), v: x.p[i] })) });
@@ -812,7 +812,7 @@ async function assetChart(h) {
     const x = await assetHist(h.symbol);
     if (aCur !== h) return;
     aSeries = x.d.map((d, k) => ({ d, v: x.p[k] }));
-    // o preço de hoje, se for mais recente do que o último fecho
+    // today's price, if newer than the last close
     if (h.price && aSeries.length && aSeries.at(-1).d < today()) aSeries.push({ d: today(), v: +h.price });
     drawAsset();
   } catch (e) { if (aCur === h) $('#aEvo').innerHTML = `<p class="sub" style="padding:40px 0;text-align:center">Gráfico indisponível (${esc(e.message)}).</p>`; }
@@ -825,7 +825,7 @@ async function drawAsset() {
   const avail = AR.filter(([r]) => INTRA[r] || r === 'T' || all[0].d < since(r));
   if (!avail.some(a => a[0] === aRange)) aRange = 'T';
   $('#aR').innerHTML = avail.map(([r, lab]) => { const v = INTRA[r] ? intraCh(h, r) : ch(sl(r)); return `<button type="button" data-r="${r}" aria-pressed="${!aZoom && r === aRange}"><span class="lf">${lab}</span><span class="ls">${r === 'T' ? 'Máx' : r}</span><small class="${v > 0.00005 ? 'pos' : v < -0.00005 ? 'neg' : ''}">${v == null ? '—' : pct.format(v)}</small></button>`; }).join('');
-  // as variações do dia e da semana carregam em segundo plano, para aparecerem sem clicar
+  // the day and week changes load in the background, so they show without a click
   for (const r of Object.keys(INTRA)) if (!aIntra[h.symbol + '|' + r]) loadIntra(h, r).then(() => { if (aCur === h) setIntraPct(h, r); }).catch(() => {});
   setMarket(h);
   if (INTRA[aRange]) return drawIntra(h);
@@ -840,11 +840,11 @@ async function drawAsset() {
     onZoom: (d0, d1) => { aZoom = [d0, d1]; drawAsset(); } });
   $('#aLeg').innerHTML = avg && h.qty > 0 ? `${all.at(-1).v >= avg ? 'Estás a ganhar' : 'Estás a perder'} ${pct.format(Math.abs(all.at(-1).v / avg - 1))} por unidade face ao teu preço médio.` : '';
 }
-// variação já conhecida de um período intradiário (só depois de carregado)
+// already known change for an intraday period (only once loaded)
 function intraCh(h, r) { const x = aIntra[h.symbol + '|' + r]; if (!x) return null; const b = x.base || x.pts[0].v; return b ? x.pts.at(-1).v / b - 1 : null; }
 const tHM = d => new Date(d).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
 const tDH = d => new Date(d).toLocaleString('pt-PT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-// bolsa aberta ou fechada, pelo horário da sessão de hoje
+// market open or closed, from today's session hours
 function setMarket(h) {
   const el = document.getElementById('mkt'), m = aIntra[h.symbol + '|1D']?.mk; if (!el || !m) return;
   const now = Date.now(), open = m.c || (m.s && m.e && now >= m.s && now < m.e);
@@ -859,7 +859,7 @@ function setIntraPct(h, r) {
 async function drawIntra(h) {
   const r = aRange;
   $('#aEvo').innerHTML = '<p class="sub" style="padding:60px 0;text-align:center">A carregar…</p>';
-  // os botões continuam visíveis enquanto carrega
+  // the buttons stay visible while loading
   for (const b of document.querySelectorAll('#aR button')) b.setAttribute('aria-pressed', !aZoom && b.dataset.r === r);
   let x; try { x = await loadIntra(h, r); } catch (e) { if (aCur === h && aRange === r) $('#aEvo').innerHTML = `<p class="sub" style="padding:40px 0;text-align:center">Sem dados ${r === '1D' ? 'de hoje' : 'desta semana'} (${esc(e.message)}).</p>`; return; }
   if (aCur !== h || aRange !== r) return;
@@ -875,13 +875,13 @@ async function drawIntra(h) {
     onZoom: (d0, d1) => { aZoom = [d0, d1]; drawAsset(); } });
   $('#aLeg').innerHTML = '';
 }
-// variação entre dois pontos escolhidos no gráfico
+// change between two points picked on the chart
 const aRangeSum = (a, z, lab) => { const e = z.v - a.v; return `<span class="evv">${eur.format(z.v)}</span>${chg(e, a.v ? e / a.v : 0, true)}<span class="sub">${lab}</span>`; };
-// duplo clique no gráfico sai do zoom (ou escolher um período)
+// double-click on the chart leaves zoom (as does picking a period)
 $('#aEvo').addEventListener('dblclick', () => { if (aZoom) { aZoom = null; drawAsset(); } });
 $('#aR').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; aZoom = null; aRange = b.dataset.r; try { localStorage.setItem('carteira.aR', aRange); } catch {} drawAsset(); };
 
-/* ---------- evolução da carteira ---------- */
+/* ---------- portfolio evolution ---------- */
 let hist = null, histKey = '', histBusy = false, evZoom = null;
 let evRange = (() => { try { return localStorage.getItem('carteira.evR') || '1A'; } catch (e) { return '1A'; } })();
 const eur0 = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -892,7 +892,7 @@ async function loadHist(force) {
   const from = S.inv.flatMap(h => (h.buys || []).map(b => b.d)).sort()[0] || new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
   const key = syms.join(',') + '|' + from;
   if (!syms.length || histBusy) return;
-  // guardado no dispositivo durante 6 horas
+  // cached on the device for 6 hours
   try { const c = JSON.parse(localStorage.getItem('carteira.hist') || 'null'); if (!force && c && c.key === key && Date.now() - c.at < 6 * 3600e3) { hist = c.h; histKey = key; drawEvo(); return; } } catch (e) {}
   histBusy = true;
   try {
@@ -903,7 +903,7 @@ async function loadHist(force) {
   finally { histBusy = false; }
   drawEvo();
 }
-// legenda; ao passar pelo gráfico mostra os valores desse dia
+// legend; hovering the chart shows that day's values
 const pNow = () => S.inv.reduce((s, h) => s + h.qty * h.price, 0);
 function legend(p) {
   const gn = p ? p.v - p.i + p.r : 0;
@@ -917,7 +917,7 @@ function drawEvo() {
   if (card.hidden || !hist) return;
   const all = evo.buildSeries(S.inv, hist);
   const zoomed = !!evZoom;
-  // períodos: só aparecem os que cabem no histórico (o Máx. está sempre)
+  // periods: only those that fit the history are shown (Max is always there)
   const PER = [['1D', 'Dia', 0, 'hoje'], ['1S', 'Semana', 7, 'na última semana'], ['1M', 'Mês', 31, 'no último mês'], ['3M', '3 meses', 92, 'nos últimos 3 meses'], ['6M', '6 meses', 183, 'nos últimos 6 meses'], ['YTD', 'Este ano', 0, 'desde o início do ano'], ['1A', '1 ano', 366, 'no último ano'], ['3A', '3 anos', 1096, 'nos últimos 3 anos'], ['5A', '5 anos', 1827, 'nos últimos 5 anos'], ['T', 'Máx.', 0, 'desde o início']];
   const sinceOf = r => { const q = PER.find(x => x[0] === r); return r === 'YTD' ? new Date().getFullYear() + '-01-01' : q && q[2] ? new Date(Date.now() - q[2] * 864e5).toISOString().slice(0, 10) : ''; };
   const slice = r => { const s = sinceOf(r), k = s ? all.findIndex(p => p.d >= s) : 0; return k < 0 ? all.slice(-1) : all.slice(Math.max(0, k - 1)); };
@@ -928,12 +928,12 @@ function drawEvo() {
   $('#evR').innerHTML = avail.map(([r, lab]) => { const v = r === '1D' ? (pd.hasDay ? pd.dp : null) : perf(slice(r)); return `<button type="button" data-r="${r}" title="${lab}"><span class="lf">${lab}</span><span class="ls">${r === 'T' ? 'Máx' : r}</span><small class="${v > 0.00005 ? 'pos' : v < -0.00005 ? 'neg' : ''}">${v == null ? '—' : pct.format(v)}</small></button>`; }).join('');
   const cut = (PER.find(q => q[0] === evRange) || [])[2] || (evRange === 'YTD' ? 366 : 0);
   const since = sinceOf(evRange);
-  // começa no último fecho antes do período (no YTD, o fecho de 31 de dezembro)
+  // starts at the last close before the period (for YTD, the 31 December close)
   const k0 = since ? all.findIndex(p => p.d >= since) : 0;
   const pts = zoomed ? all.filter(p => p.d >= evZoom[0] && p.d <= evZoom[1]) : k0 < 0 ? all.slice(-1) : all.slice(Math.max(0, k0 - 1));
   for (const b of document.querySelectorAll('#evR button')) b.setAttribute('aria-pressed', !zoomed && b.dataset.r === evRange);
   if (evRange === '1D' && !zoomed) return drawEvoDay();
-  // ganho no período: variação do valor menos o dinheiro que entrou entretanto
+  // gain over the period: change in value minus money added meanwhile
   const sum = p0 => {
     const a = pts[0], z = p0 || pts.at(-1); if (!a || !z) return '';
     const e = (z.v - a.v) - (z.i - a.i) + (z.r - a.r), base = a.v + (z.i - a.i);
@@ -950,8 +950,8 @@ function drawEvo() {
     errs.length ? 'Sem histórico de preços para ' + errs.map(h => h.symbol).join(', ') + '.' : '',
   ].filter(Boolean).join(' ');
 }
-// carteira ao longo do dia: soma de quantidade × preço de cada ativo, de 5 em 5 minutos
-// (cada ativo usa o último preço conhecido; antes da primeira cotação do dia, o fecho de ontem)
+// portfolio through the day: sum of quantity × price per asset, every 5 minutes
+// (each asset uses its last known price; before the day's first quote, yesterday's close)
 async function drawEvoDay() {
   const held = S.inv.filter(h => h.qty > 0 && h.symbol && h.auto !== false), fixed = S.inv.filter(h => h.qty > 0 && !(h.symbol && h.auto !== false));
   $('#evo').innerHTML = '<p class="sub" style="padding:60px 0;text-align:center">A carregar o dia…</p>'; $('#evSum').innerHTML = ''; legend(null);
@@ -979,12 +979,12 @@ async function drawEvoDay() {
 }
 $('#evo').addEventListener('dblclick', () => { if (evZoom) { evZoom = null; drawEvo(); } });
 $('#evR').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; evZoom = null; evRange = b.dataset.r; try { localStorage.setItem('carteira.evR', evRange); } catch (x) {} drawEvo(); };
-// os gráficos são desenhados à largura do cartão: quando ela muda (abrir o separador, rodar o ecrã), redesenha
+// charts are drawn at the card's width: redraw when it changes (opening the tab, rotating the screen)
 let evT; const lastW = new WeakMap();
 const ro = new ResizeObserver(es => { if (es.some(e => e.contentRect.width > 0 && Math.abs((lastW.get(e.target) || 0) - e.contentRect.width) > 2)) { for (const e of es) lastW.set(e.target, e.contentRect.width); clearTimeout(evT); evT = setTimeout(() => { drawEvo(); }, 60); } });
 ro.observe($('#evo'));
 
-/* ---------- modo privado ---------- */
+/* ---------- privacy mode ---------- */
 function setPriv(on) {
   document.body.classList.toggle('priv', on); $('#priv').setAttribute('aria-pressed', on);
   $('#priv').title = $('#priv').ariaLabel = on ? 'Mostrar valores' : 'Esconder valores';
@@ -994,7 +994,7 @@ $('#priv').onclick = () => setPriv(!document.body.classList.contains('priv'));
 try { setPriv(!!localStorage.getItem('carteira.priv')); } catch (e) {}
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-tx],[data-inv]')) pick(e); });
 
-/* ---------- cópia de segurança ---------- */
+/* ---------- backup ---------- */
 $('#exp').onclick = () => {
   const blob = new Blob([JSON.stringify({ app: 'carteira', v: 1, at: new Date().toISOString(), tx: S.tx, inv: S.inv, rec: S.rec, cfg: S.cfg, debt: S.debt }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `pennora-${today()}.json`; a.click();
@@ -1002,7 +1002,7 @@ $('#exp').onclick = () => {
 };
 function withPassword(title, text, label, action) {
   $('#dPwT').textContent = title; $('#dPwX').textContent = text; $('#pwGo').textContent = label;
-  $('#pw2').value = ''; $('#pwErr').textContent = ''; $('#dPw').showModal(); $('#pw2').focus();
+  $('#pwUser').value = $('#who').textContent; $('#pw2').value = ''; $('#pwErr').textContent = ''; $('#dPw').showModal(); $('#pw2').focus();
   $('#fPw').onsubmit = async e => {
     e.preventDefault(); const b = $('#pwGo'); b.disabled = true; $('#pwErr').textContent = '';
     try { await action($('#pw2').value); $('#dPw').close(); }
@@ -1022,17 +1022,17 @@ $('#imp').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try { await importData(JSON.parse(await file.text())); } catch (err) { toast('Não importou: ' + err.message); }
 };
-/* ---------- extrato do banco ---------- */
+/* ---------- bank statement ---------- */
 let bankList = [];
 const typeOpts = t => [['exp', 'Despesa'], ['inc', 'Receita'], ['inv', 'Investimento']].map(([v, l]) => `<option value="${v}"${v === t ? ' selected' : ''}>${l}</option>`).join('');
 $('#bank').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try { reviewBank(await bank.readStatement(file)); } catch (err) { toast('Não consegui ler o extrato: ' + err.message); }
 };
-// mostra a janela de revisão (extrato ou ligação ao banco); devolve quantos movimentos novos há
+// shows the review dialog (statement or bank link); returns how many new movements there are
 function reviewBank(rows, { quiet = false, title = 'Importar extrato' } = {}) {
   {
-    // aprende com o que já está categorizado (incluindo importações anteriores)
+    // learn from what is already categorised (including earlier imports)
     const learned = new Map();
     for (const x of [...S.tx].sort((a, b) => a.at - b.at)) if (x.bank && x.cat) learned.set(bank.learnKey(x.bank), { type: tOf(x), cat: x.cat });
     const have = new Set(S.tx.map(x => x.id)), seen = {};
@@ -1040,7 +1040,7 @@ function reviewBank(rows, { quiet = false, title = 'Importar extrato' } = {}) {
     bankList = rows.map(r => {
       const k = r.date + '|' + r.amount + '|' + r.desc; seen[k] = (seen[k] || 0) + 1;
       const id = r.ref ? 'eb-' + r.date.replace(/-/g, '') + '-' + bank.bankId({ date: r.date, amount: 0, desc: r.ref }, 0).split('-').pop() : bank.bankId(r, seen[k]);
-      // vindo do banco: se já houver um movimento teu igual (data e valor), assume-se que é o mesmo
+      // from the bank: if a movement with the same date and amount already exists, assume it is the same one
       const same = r.ref && S.tx.some(x => x.date === r.date && Math.abs(x.amount - Math.abs(r.amount)) < 0.005 && (r.amount > 0) === (x.type === 'inc'));
       return { ...r, id, dup: have.has(id) || same, ...bank.categorize(r, learned) };
     }).sort((a, b) => b.date.localeCompare(a.date));
@@ -1064,7 +1064,7 @@ $('#bankRows').addEventListener('change', e => {
     const name = (prompt('Nome da nova categoria') || '').trim(), sel = e.target, type = row.querySelector('.bty').value;
     if (name) {
       if (!catsFor(type).includes(name)) extraCats[type].push(name);
-      // reconstrói a lista de todas as linhas deste tipo, mantendo o que cada uma tinha escolhido
+      // rebuild the list for every row of this type, keeping each row's current choice
       for (const r of document.querySelectorAll('#bankRows .brow')) {
         if (r.querySelector('.bty').value !== type) continue;
         const s2 = r.querySelector('.bca'), cur = r === row ? name : s2.value;
@@ -1072,7 +1072,7 @@ $('#bankRows').addEventListener('change', e => {
       }
     } else sel.selectedIndex = 0;
   }
-  // escolher a categoria numa linha preenche as outras "por preencher" com a mesma descrição
+  // choosing a category on one row fills the other blank rows with the same description
   if (row && e.target.matches('.bca') && e.target.value && e.target.value !== '__new') {
     const by = new Map(bankList.map(r => [r.id, r])), key = bank.learnKey(by.get(row.dataset.id)?.desc || ''), type = row.querySelector('.bty').value;
     for (const r of document.querySelectorAll('#bankRows .brow.nocat')) {
@@ -1104,7 +1104,7 @@ $('#fBank').addEventListener('submit', async e => {
   } catch (err) { toast('Não importou: ' + err.message); }
 });
 
-/* ---------- ligação ao banco (Enable Banking, só leitura) ---------- */
+/* ---------- bank link (Enable Banking, read-only) ---------- */
 let bk = null, bkRows = null;
 const bkDays = d => Math.ceil((Date.parse(d) - Date.now()) / 864e5);
 function bkPaint() {
@@ -1138,7 +1138,7 @@ $('#bkOff').onclick = () => withPassword('Desligar o banco', 'A autorização é
   await sync.call('/api/banco', { method: 'DELETE', body: JSON.stringify({ password: pw }) });
   toast('Banco desligado.'); bkRows = null; await bkLoad();
 });
-// regresso do ActivoBank: conclui a ligação já dentro da sessão
+// return from the bank: complete the link from within the session
 async function bkReturn() {
   const q = new URLSearchParams(location.search), code = q.get('bcode'), st = q.get('bstate'), msg = q.get('banco');
   if (!code && !msg) return;
@@ -1147,13 +1147,13 @@ async function bkReturn() {
   try { await sync.call('/api/banco/concluir', { method: 'POST', body: JSON.stringify({ code, state: st }) }); toast('Banco ligado. A ler os movimentos…'); await bkLoad(); await bkFetch(false); }
   catch (err) { toast('Não liguei o banco: ' + err.message); }
 }
-// ao abrir a app: se passaram mais de 6 h, vê se há movimentos novos (sem abrir nada)
+// on app open: if more than 6 h have passed, check for new movements (without opening anything)
 async function bkAuto() {
   await bkLoad();
   if (bk?.linked && (!bk.validUntil || bkDays(bk.validUntil) > 0) && (!bk.lastSync || Date.now() - bk.lastSync > 6 * 3600e3)) bkFetch(true);
 }
 
-/* gastos por categoria → abre os movimentos dessa categoria */
+/* spending by category → opens that category's movements */
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (!c || !c.matches('.crow, .crow2, .crowp')) return;
   const none = c.dataset.cat === 'Sem categoria';
@@ -1163,13 +1163,13 @@ document.addEventListener('click', e => {
 
 $('#wipe').onclick = () => {
   const prev = { tx: S.tx, inv: S.inv, rec: S.rec, cfg: S.cfg, debt: S.debt };
-  withPassword('Apagar tudo', `Apaga ${S.tx.length} movimentos, ${S.inv.length} ativos e as categorias, em todos os dispositivos. Para confirmar, escreve a password da app.`, 'Apagar tudo', async pw => {
+  withPassword('Apagar todos os dados', `Apaga ${S.tx.length} movimentos, ${S.inv.length} ativos, as categorias, a obra e as dívidas, em todos os aparelhos. A conta continua, vazia. Escreve a tua password para confirmar.`, 'Apagar dados', async pw => {
     await sync.replace({}, pw);
     toast('Tudo apagado.', () => sync.replace(prev).catch(e => toast('Não repôs: ' + e.message)));
   });
 };
 
-/* ---------- exemplo ---------- */
+/* ---------- sample data ---------- */
 async function sample() {
   const d = new Date(), ym = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + pad(x.getMonth() + 1); };
   const rows = [];
@@ -1185,7 +1185,7 @@ async function sample() {
   refreshPrices(false);
 }
 
-/* ---------- sessão e sincronização ---------- */
+/* ---------- session and sync ---------- */
 const syncTxt = s => {
   const n = s.pending, alt = n === 1 ? '1 alteração' : n + ' alterações';
   if (s.ok) return n ? `A enviar ${alt}…` : 'Sincronizado às ' + new Date(s.at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) + '.';
@@ -1196,12 +1196,12 @@ const syncTxt = s => {
 sync.on({
   auth: () => { if (!$('#dLogin').open) { $('#loginErr').textContent = ''; try { $('#lu').value ||= localStorage.getItem('carteira.user') || ''; } catch {} $('#dLogin').showModal(); } booted(); },
   change: d => { setRole(d.role); if (d.username) { $('#who').textContent = d.username; $('#meAv').textContent = $('#meI').textContent = d.username[0].toUpperCase(); $('#me').classList.add('has'); } for (const k of db.DATA) S[k] = d[k] || []; render(); },
-  // o aparelho tem dados de outra conta: esquece-os e pede para entrar
+  // the device holds another account's data: forget it and ask to sign in
   otherAccount: async () => { await sync.forget(); location.reload(); },
   status: s => { $('#syncSt').textContent = syncTxt(s); $('#me').classList.toggle('err', !!s.error); },
 });
 $('#dLogin').addEventListener('cancel', e => e.preventDefault());
-// entrar / criar conta (a mesma página)
+// sign in / sign up (same page)
 let signup = false;
 function lgMode(on) {
   signup = on; $('#loginErr').textContent = '';
@@ -1222,12 +1222,12 @@ $('#fLogin').addEventListener('submit', async e => {
   catch (err) { $('#loginErr').textContent = err instanceof sync.AuthError ? 'Utilizador ou password errados.' : err.message; }
   finally { b.disabled = false; }
 });
-const temaTxt = () => { $('#tema2T').textContent = document.documentElement.dataset.tema === 'dark' ? 'Modo diurno' : 'Modo noturno'; };
-$('#me').onclick = () => { temaTxt(); $('#dMe').showModal(); };
-$('#tema2').onclick = e => { e.stopPropagation(); $('#tema').click(); temaTxt(); };
-// ao escolher uma opção do menu, fecha-o (as janelas de confirmação abrem por cima)
+const themeText = () => { $('#tema2T').textContent = document.documentElement.dataset.tema === 'dark' ? 'Modo diurno' : 'Modo noturno'; };
+$('#me').onclick = () => { themeText(); $('#dMe').showModal(); };
+$('#tema2').onclick = e => { e.stopPropagation(); $('#tema').click(); themeText(); };
+// picking a menu option closes the menu (confirmation dialogs open on top)
 for (const el of document.querySelectorAll('#dMe .mrow:not(#tema2)')) el.addEventListener('click', () => setTimeout(() => $('#dMe').close(), 0));
-/* ---------- conta: mudar password, apagar ---------- */
+/* ---------- account: change password, delete ---------- */
 $('#chpw').onclick = () => { for (const i of ['#ac0', '#ac1', '#ac2']) $(i).value = ''; $('#acErr').textContent = ''; $('#dAcc').showModal(); $('#ac0').focus(); };
 $('#fAcc').addEventListener('submit', async e => {
   e.preventDefault(); $('#acErr').textContent = '';
@@ -1237,7 +1237,7 @@ $('#fAcc').addEventListener('submit', async e => {
   catch (err) { $('#acErr').textContent = err.message; }
   finally { b.disabled = false; for (const i of ['#ac0', '#ac1', '#ac2']) $(i).value = ''; }
 });
-$('#delacc').onclick = () => withPassword('Apagar conta', ROLE === 'all' ? 'Apaga a tua conta e TODOS os dados dela (movimentos, investimentos, obra, dívidas), em todos os aparelhos, e as outras contas que os partilham. Não há forma de recuperar. Para confirmar, escreve a tua password.' : 'Apaga a tua conta. Os dados partilhados ficam. Para confirmar, escreve a tua password.', 'Apagar conta', async pw => {
+$('#delacc').onclick = () => withPassword('Apagar conta', ROLE === 'all' ? 'Apaga a conta e todos os dados (movimentos, investimentos, obra e dívidas) em todos os aparelhos, incluindo as contas que os partilham. Não há volta atrás. Escreve a tua password para confirmar.' : 'Apaga o teu acesso. Os dados partilhados continuam. Escreve a tua password para confirmar.', 'Apagar conta', async pw => {
   await sync.call('/api/conta', { method: 'DELETE', body: JSON.stringify({ password: pw }) });
   await sync.forget(); location.reload();
 });
@@ -1257,9 +1257,9 @@ async function refreshAll() {
   refreshPrices(false);
 }
 
-/* ---------- arranque ---------- */
+/* ---------- startup ---------- */
 function booted() { delete document.documentElement.dataset.boot; }
-setTimeout(booted, 3000); // sem rede: mostra a cópia local na mesma
+setTimeout(booted, 3000); // offline: show the local copy anyway
 (async () => {
   try { [S.tx, S.inv, S.rec, S.cfg, S.debt] = await Promise.all(db.DATA.map(db.all)); }
   catch (e) { toast('Não consegui abrir os dados locais: ' + e.message); }
@@ -1273,9 +1273,9 @@ setTimeout(booted, 3000); // sem rede: mostra a cópia local na mesma
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 
-/* ---------- listas de escolha com o visual da app ----------
-   Todas as <select> continuam a ser <select> (valores, formulários e eventos como sempre);
-   só a lista que se abre é nossa. Com rato/teclado abre este menu; em ecrãs táteis fica o seletor do sistema. */
+/* ---------- app-styled dropdowns ----------
+   Every <select> stays a <select> (values, forms and events work as usual);
+   only the opened list is ours. With mouse/keyboard this menu opens; on touch screens the system picker stays. */
 {
   const fine = matchMedia('(pointer:fine)');
   const CHECK = '<svg class="ddck" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -1307,7 +1307,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
       return `<button type="button" role="option" class="ddo${on ? ' on' : ''}" data-i="${o.index}" aria-selected="${on}"${o.disabled ? ' disabled' : ''}>${useIc ? '<span class="ddi">' + optIc(sel, o) + '</span>' : ''}<span>${esc(o.dataset.menu || o.text)}</span>${on ? CHECK : ''}</button>`;
     }
     m.innerHTML = html;
-    // camada de topo (popover): fica por cima de tudo, também das janelas, sem ser cortado; dentro da janela para continuar clicável
+    // top layer (popover): above everything, dialogs included, never clipped; placed inside the dialog so it stays clickable
     m.popover = 'manual';
     (sel.closest('dialog[open]') || document.body).append(m);
     m.showPopover?.();
@@ -1357,8 +1357,8 @@ for (const d of document.querySelectorAll('dialog:not(#dLogin)')) {
   b.onclick = () => d.close(); d.prepend(b);
 }
 
-/* telemóvel: a barra de navegação sai do cabeçalho e fica presa ao fundo do ecrã;
-   o fim da página ganha o espaço exato da barra, para nada ficar escondido por baixo dela */
+/* phone: the navigation bar moves out of the header and sticks to the bottom of the screen;
+   the page end gets exactly the bar's height of space, so nothing hides beneath it */
 {
   const nav = document.querySelector('.tabs'), head = document.querySelector('header'), mq = matchMedia('(max-width:600px)');
   const home = nav.nextElementSibling;

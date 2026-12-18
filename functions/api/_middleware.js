@@ -1,7 +1,7 @@
-// Todas as rotas /api/* exigem sessão, exceto entrar e criar conta.
-// ctx.data.user / acct / role vêm sempre da sessão, nunca do pedido.
-// Se a app disser de que conta são os dados que tem guardados (X-Carteira-Conta) e não for esta, recusa:
-// evita que dados de uma conta acabem enviados para outra no mesmo aparelho.
+// Every /api/* route requires a session, except login and sign-up.
+// ctx.data.user / acct / role always come from the session, never from the request.
+// If the client states which account its local data belongs to (X-Carteira-Conta) and it is not this one, refuse:
+// this stops one account's data from being sent to another account on the same device.
 import { verify, json } from '../../lib/auth.js';
 
 export async function onRequest(ctx) {

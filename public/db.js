@@ -1,5 +1,5 @@
-// Cópia local em IndexedDB: as listas da app e uma fila ('outbox') de alterações
-// ainda não enviadas ao servidor, para funcionar sem rede.
+// Local IndexedDB copy: the app's stores plus a queue ('outbox') of changes
+// not yet sent to the server, so the app works offline.
 export const DATA = ['tx', 'inv', 'rec', 'cfg', 'debt'];
 let dbp;
 

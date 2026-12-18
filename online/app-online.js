@@ -1,7 +1,7 @@
 {
-// Versão online (página publicada no Claude). Diferenças para a PWA:
-// - dados guardados na conta (capability `db`), sincronizados entre dispositivos;
-// - sem servidor, por isso os preços dos ativos atualizam-se à mão.
+// Online version (a page published on Claude). Differences from the PWA:
+// - data stored in the account (`db` capability), synced across devices;
+// - no server, so asset prices are updated by hand.
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
@@ -22,10 +22,10 @@ const S = { tx: [], inv: [], rec: [], cfg: [] };
 const budgets = () => S.cfg.find(c => c.id === 'budgets')?.map || {};
 const nextYm = ym => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
 const lastDay = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
-// o protótipo guardava os ativos com `ticker`; a app usa `symbol`
+// the prototype stored assets with `ticker`; the app uses `symbol`
 const norm = (k, o) => k === 'inv' ? { kind: 'Outro', ...o, symbol: o.symbol ?? o.ticker ?? '', qty: +o.qty || 0, avg: +o.avg || 0, price: +o.price || 0 } : o;
 
-/* ---------- armazenamento: conta Claude, ou só este browser ---------- */
+/* ---------- storage: Claude account, or this browser only ---------- */
 let store = null;
 function localStore() {
   const K = 'carteira.online';
@@ -46,7 +46,7 @@ function remoteStore(db, me) {
         S[k] = s.docs.map(d => norm(k, { ...d.data(), id: d.id }));
         if (!s.metadata?.fromCache) fresh.add(k);
         render();
-        // só lança recorrentes depois de ler tudo do servidor, para não duplicar
+        // only post recurring entries after reading everything from the server, to avoid duplicates
         if (!ran && fresh.size === KEYS.length) { ran = true; runRecurring(); }
       }, e => { $('#st').textContent = 'Erro a ler os dados: ' + e.message; });
     },
@@ -67,7 +67,7 @@ async function remove(k, id) {
   try { await store?.del(k, id); } catch (e) { toast('Não apagou: ' + e.message); }
 }
 
-/* ---------- vistas ---------- */
+/* ---------- views ---------- */
 function route() {
   const v = ['resumo', 'movimentos', 'investimentos'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'resumo';
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === v);
@@ -89,7 +89,7 @@ function render() {
   $('#hInv').textContent = S.inv.length ? eur.format(p.v) + ' (' + pct.format(p.c ? p.g / p.c : 0) + ')' : '—';
   const bud = budgets(), bTot = Object.values(bud).reduce((a, b) => a + b, 0);
   $('#hBudW').hidden = !bTot;
-  const bLeft = bTot - mt.filter(x => x.type === 'exp' && bud[x.cat]).reduce((t, x) => t + +x.amount, 0); // só as categorias com limite
+  const bLeft = bTot - mt.filter(x => x.type === 'exp' && bud[x.cat]).reduce((t, x) => t + +x.amount, 0); // only categories with a limit
   $('#hBud').textContent = bLeft >= 0 ? 'restam ' + eur.format(bLeft) : 'excedido em ' + eur.format(-bLeft);
 
   const ms = [], d = new Date();
@@ -133,14 +133,14 @@ function render() {
 
   $('#sampleBar').hidden = ![...S.tx, ...S.inv].some(x => x.sample);
 
-  // no telemóvel as tabelas .stack mostram cada célula com o nome da coluna
+  // on phones, .stack tables show each cell with its column name
   for (const t of document.querySelectorAll('table.stack')) {
     const heads = [...t.rows[0].cells].map(c => c.textContent);
     for (const r of [...t.tBodies[0].rows]) [...r.cells].forEach((c, i) => c.dataset.l = heads[i] || '');
   }
 }
 
-/* ---------- formulários ---------- */
+/* ---------- forms ---------- */
 $('#catList').innerHTML = CATS.map(c => `<option value="${c}">`).join('');
 let edTx = null, edInv = null;
 function openTx(x) {
@@ -164,7 +164,7 @@ $('#fTx').addEventListener('submit', e => {
   delete tx.sample;
   const old = edTx?.rec && S.rec.find(r => r.id === edTx.rec);
   if (f.rep.checked) {
-    // a regra guarda o último mês já lançado, para não duplicar
+    // the rule stores the last month already posted, to avoid duplicates
     const r = { id: old?.id || uid(), type: tx.type, amount: tx.amount, cat: tx.cat, note: tx.note, day: +tx.date.slice(8), last: old ? old.last : tx.date.slice(0, 7) };
     if (r.last < tx.date.slice(0, 7)) r.last = tx.date.slice(0, 7);
     save('rec', r); tx.rec = r.id;
@@ -181,7 +181,7 @@ $('#fInv').addEventListener('submit', e => {
   $('#dInv').close();
 });
 
-/* ---------- atualizar preços à mão, todos de uma vez ---------- */
+/* ---------- update prices by hand, all at once ---------- */
 $('#refresh').onclick = () => {
   const inv = [...S.inv].sort((a, b) => b.qty * b.price - a.qty * a.price);
   $('#pxRows').innerHTML = inv.map(h => `<label><span><b>${esc(h.symbol || h.name)}</b><span class="sub"> ${esc(h.symbol ? h.name : '')}</span></span><input type="number" step="any" min="0" inputmode="decimal" data-id="${esc(h.id)}" value="${esc(h.price)}"></label>`).join('');
@@ -221,7 +221,7 @@ document.addEventListener('click', e => {
   remove('rec', r.id); toast('Recorrente parado. Os movimentos já lançados ficam.', () => save('rec', r));
 });
 
-/* ---------- recorrentes: lança os meses em falta até hoje ---------- */
+/* ---------- recurring: post the missing months up to today ---------- */
 async function runRecurring() {
   let n = 0;
   for (const r0 of [...S.rec]) {
@@ -229,7 +229,7 @@ async function runRecurring() {
     for (let m = nextYm(r.last); m <= curMonth(); m = nextYm(m)) {
       const date = m + '-' + pad(Math.min(r.day, lastDay(m)));
       if (date > today()) break;
-      // id fixo por regra e mês: se dois dispositivos lançarem ao mesmo tempo, não duplica
+      // fixed id per rule and month: two devices posting at once do not create duplicates
       await save('tx', { id: r.id + '-' + m, type: r.type, amount: r.amount, date, cat: r.cat, note: r.note, rec: r.id, at: Date.now() });
       r.last = m; n++;
     }
@@ -238,7 +238,7 @@ async function runRecurring() {
   if (n) toast(n === 1 ? '1 movimento recorrente lançado.' : n + ' movimentos recorrentes lançados.');
 }
 
-/* ---------- orçamento ---------- */
+/* ---------- budget ---------- */
 $('#editBud').onclick = () => {
   const bud = budgets();
   const cats = [...new Set([...CATS.filter(c => !['Salário', 'Extra'].includes(c)), ...S.tx.filter(x => x.type === 'exp').map(x => x.cat), ...Object.keys(bud)])];
@@ -253,7 +253,7 @@ $('#fBud').addEventListener('submit', e => {
   $('#dBud').close();
 });
 
-/* ---------- registar nova compra (recalcula o preço médio) ---------- */
+/* ---------- record a new purchase (recalculates the average price) ---------- */
 $('#bAdd').onclick = () => {
   const f = $('#fInv').elements, q0 = +f.qty.value || 0, a0 = +f.avg.value || 0, q = +$('#bQty').value, p = +$('#bPx').value;
   if (!(q > 0 && p > 0)) { $('#qInfo').textContent = 'Indica a quantidade e o preço da compra.'; return; }
@@ -262,7 +262,7 @@ $('#bAdd').onclick = () => {
   $('#qInfo').textContent = `Nova posição: ${qtyF.format(q0 + q)} a ${eur.format((q0 * a0 + q * p) / (q0 + q))} de preço médio. Carrega em Guardar.`;
 };
 
-/* ---------- modo privado ---------- */
+/* ---------- privacy mode ---------- */
 function setPriv(on) {
   document.body.classList.toggle('priv', on); $('#priv').setAttribute('aria-pressed', on);
   $('#priv').title = on ? 'Mostrar valores' : 'Esconder valores'; $('#priv').setAttribute('aria-label', $('#priv').title);
@@ -271,7 +271,7 @@ function setPriv(on) {
 $('#priv').onclick = () => setPriv(!document.body.classList.contains('priv'));
 try { setPriv(!!localStorage.getItem('carteira.priv')); } catch (e) {}
 
-/* ---------- exemplo ---------- */
+/* ---------- sample data ---------- */
 async function sample() {
   if (!store) return;
   const d = new Date(), ym = i => { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); return x.getFullYear() + '-' + pad(x.getMonth() + 1); };
@@ -292,7 +292,7 @@ $('#clearSample').onclick = async () => {
   toast('Dados de exemplo removidos.', async () => { for (const k of ['tx', 'inv']) for (const o of gone[k]) await save(k, o); });
 };
 
-/* ---------- copiar dados para a app na Cloudflare ---------- */
+/* ---------- copy data to the Cloudflare app ---------- */
 $('#copyData').onclick = async () => {
   try {
     await navigator.clipboard.writeText(JSON.stringify({ app: 'carteira', v: 1, at: new Date().toISOString(), tx: S.tx, inv: S.inv, rec: S.rec, cfg: S.cfg }));
@@ -300,7 +300,7 @@ $('#copyData').onclick = async () => {
   } catch (e) { toast('Não consegui copiar: ' + e.message); }
 };
 
-/* ---------- arranque (no fim, quando tudo já está definido) ---------- */
+/* ---------- startup (at the end, once everything is defined) ---------- */
 render();
 function boot(s) { if (store) return; store = s; $('#st').textContent = s.note; s.start(); }
 (async () => {

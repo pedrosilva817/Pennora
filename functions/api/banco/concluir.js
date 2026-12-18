@@ -1,5 +1,5 @@
-// POST /api/banco/concluir {code, state} -> termina a ligação depois de autorizares no ActivoBank.
-// Exige a sessão principal e o "state" criado em /api/banco/ligar (válido 30 min, uso único).
+// POST /api/banco/concluir {code, state} -> completes the link after the user authorises it at the bank.
+// Requires the main role's session and the "state" created by /api/banco/ligar (valid 30 min, single use).
 import { json } from '../../../lib/auth.js';
 import { kvGet, kvSet, kvDel } from '../../../lib/kv.js';
 import { eb, ebReady } from '../../../lib/eb.js';

@@ -1,5 +1,5 @@
-// POST /api/registo {username, password, keep} -> cria uma conta nova, com a sua própria casa de dados (vazia).
-// Aberto a todos, com limites: 3 contas por dia por endereço, 100 por dia no total.
+// POST /api/registo {username, password, keep} -> creates a new user with its own (empty) data account.
+// Open to everyone, with limits: 3 accounts per day per address, 100 per day overall.
 import { hashPassword, normUser, userByName, randomId, sessionCookie, json } from '../../lib/auth.js';
 import { signupLimit } from '../../lib/guard.js';
 
@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env }) {
   if (typeof password !== 'string' || password.length < 10) return json({ error: 'A password deve ter pelo menos 10 caracteres.' }, 400);
   if (password.length > 200) return json({ error: 'A password é demasiado comprida.' }, 400);
   if (normUser(password) === u || /^(.)\1+$/.test(password) || /^(0123456789|1234567890|password|palavrapasse)/i.test(password)) return json({ error: 'Essa password é demasiado fácil de adivinhar.' }, 400);
-  // os nomes das duas primeiras contas ficam reservados para elas
+  // the legacy accounts' usernames stay reserved for them
   const taken = RESERVED.includes(u) || [env.APP_USER, env.APP_USER_CASA].some(x => x && normUser(x) === u) || (await userByName(env.DB, u));
   if (taken) return json({ error: 'Esse nome de utilizador já existe. Escolhe outro.' }, 409);
   const lim = await signupLimit(request, env); if (lim) return lim;

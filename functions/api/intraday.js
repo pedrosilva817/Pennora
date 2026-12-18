@@ -1,4 +1,4 @@
-// GET /api/intraday?s=VWCE.DE&r=1d|5d -> { t: [ms], p: [EUR], base: fecho anterior em EUR }
+// GET /api/intraday?s=VWCE.DE&r=1d|5d -> { t: [ms], p: [EUR], base: previous close in EUR }
 import { json } from '../../lib/auth.js';
 import { intraday } from '../../lib/quotes.js';
 

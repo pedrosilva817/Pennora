@@ -1,13 +1,13 @@
-// Sincronização com o servidor. Cada alteração vai para a fila local e é enviada
-// quando há rede; depois lê-se tudo do servidor e reaplica-se o que ainda está na fila.
+// Server sync. Every change goes into the local queue and is sent when online;
+// then everything is read back from the server and whatever is still queued is re-applied.
 import * as db from './db.js';
 
 export class AuthError extends Error { constructor() { super('sessão terminada'); } }
-// o servidor respondeu que o pedido é inválido (4xx): repetir não adianta
+// the server said the request is invalid (4xx): retrying will not help
 class Rejected extends Error {}
 
 let h = { auth() {}, change() {}, status() {}, otherAccount() {} };
-// de que conta são os dados guardados neste aparelho (o servidor recusa pedidos de outra)
+// which account the data stored on this device belongs to (the server refuses requests for another)
 const myUid = () => { try { return localStorage.getItem('carteira.uid') || ''; } catch { return ''; } };
 export const on = handlers => { h = { ...h, ...handlers }; };
 
@@ -40,10 +40,10 @@ export function flush() {
           await db.unqueue(batch.map(o => o.k));
         } catch (e) {
           if (!(e instanceof Rejected)) throw e;
-          // o servidor recusou o lote: envia uma a uma, para que uma alteração inválida não bloqueie as outras
+          // the server rejected the batch: send one by one, so a single invalid change does not block the rest
           for (const { k, ...o } of batch) {
             try { await call('/api/ops', { method: 'POST', body: JSON.stringify([o]) }); }
-            catch (e2) { if (!(e2 instanceof Rejected)) throw e2; console.warn('alteração recusada pelo servidor', o, e2.message); }
+            catch (e2) { if (!(e2 instanceof Rejected)) throw e2; console.warn('change rejected by the server', o, e2.message); }
             await db.unqueue([k]);
           }
         }
@@ -58,19 +58,19 @@ export async function push(op) { await db.queue(op); flush(); }
 
 const empty = d => db.DATA.every(s => !(d[s] || []).length);
 
-// Lê o servidor e substitui a cópia local, sem perder o que ainda está na fila.
+// Reads the server and replaces the local copy, without losing anything still queued.
 export async function pull() {
   if (!(await flush())) return false;
   try {
     let remote = await call('/api/data');
     if (remote.uid && !myUid()) localStorage.setItem('carteira.uid', remote.uid);
-    // primeira vez neste dispositivo: se o servidor está vazio, envia o que já havia cá
+    // first time on this device: if the server is empty, upload what was already here
     if (empty(remote) && !localStorage.getItem('carteira.synced')) {
       const local = Object.fromEntries(await Promise.all(db.DATA.map(async s => [s, await db.all(s)])));
       if (!empty(local)) { await call('/api/replace', { method: 'POST', body: JSON.stringify(local) }); remote = local; }
     }
-    // o que este dispositivo tem e o servidor não: se o servidor já o teve, foi apagado noutro lado;
-    // se nunca o teve (ou ainda não sabemos), ficou por enviar e vai agora
+    // items this device has and the server does not: if the server had them before, they were deleted elsewhere;
+    // if it never had them (or we cannot tell yet), they were never sent and go now
     const known = (() => { try { return new Set(JSON.parse(localStorage.getItem('carteira.known') || 'null')); } catch { return null; } })();
     const hadKnown = !!localStorage.getItem('carteira.known');
     const inQ = new Set((await db.queued()).map(o => o.store + ':' + (o.id ?? o.data?.id)));
@@ -99,7 +99,7 @@ export async function pull() {
   } catch (e) { await report(e); return false; }
 }
 
-// Substitui tudo (importar cópia, apagar tudo). Precisa de rede.
+// Replaces everything (import backup, wipe). Needs a connection.
 export async function replace(data, password) {
   await call('/api/replace', { method: 'POST', body: JSON.stringify(password ? { ...data, password } : data) });
   await db.clearQueue();
@@ -109,9 +109,9 @@ export async function replace(data, password) {
   await report();
 }
 
-// o login trata a resposta à parte, para mostrar a mensagem do servidor (tentativas, bloqueio)
-// entrar (ou criar conta, com path '/api/registo'). Se a conta for outra que não a dos dados deste aparelho,
-// apaga a cópia local e a fila antes de sincronizar: os dados de uma conta nunca passam para outra.
+// Login handles the response itself, to show the server's message (attempts left, lockout).
+// Signs in (or signs up, with path '/api/registo'). If the account differs from the one this device's data belongs to,
+// the local copy and queue are wiped before syncing: one account's data never leaks into another.
 export async function login(password, username = '', keep = false, path = '/api/login') {
   let r;
   try { r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, username, keep }) }); }
@@ -123,7 +123,7 @@ export async function login(password, username = '', keep = false, path = '/api/
   localStorage.setItem('carteira.uid', j.uid);
   return j;
 }
-// esquece tudo o que este aparelho tem guardado (dados e alterações por enviar)
+// forgets everything stored on this device (data and unsent changes)
 export async function forget() {
   await db.clearQueue();
   await db.replaceAll({});

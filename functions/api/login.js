@@ -1,7 +1,7 @@
-// POST /api/login {username, password, keep} -> cookie de sessão (30 dias com keep; senão até 12 h).
-// DELETE /api/login (?todos=1 também termina a sessão em todos os aparelhos desta conta).
-// Proteção contra adivinhar: 5 falhas seguidas no mesmo endereço bloqueiam-no 15 min (dobra a cada série);
-// 30 falhas por hora no total bloqueiam o login a todos durante 1 h. A resposta a um erro é sempre a mesma.
+// POST /api/login {username, password, keep} -> session cookie (30 days with keep; otherwise up to 12 h).
+// DELETE /api/login (?todos=1 also ends the session on every device of this user).
+// Brute-force protection: 5 consecutive failures from one address lock it for 15 min (doubling each series);
+// 30 failures per hour overall lock login for everyone for 1 h. The error response is always the same.
 import { checkHash, passwordOk, hashPassword, normUser, userByName, randomId, sessionCookie, clearCookie, json, verify, endAllSessions, DUMMY } from '../../lib/auth.js';
 import { ipKey } from '../../lib/guard.js';
 
@@ -10,8 +10,8 @@ const now = () => Math.floor(Date.now() / 1000);
 const get = (db, k) => db.prepare('SELECT n, first, until FROM login_fail WHERE k = ?').bind(k).first();
 const wait = s => { const m = Math.ceil(s / 60); return m <= 1 ? 'um minuto' : m + ' minutos'; };
 
-// as duas primeiras contas (tu e a tua namorada) ainda têm a password nos segredos do Cloudflare:
-// na primeira entrada certa, a conta é criada com a password em PBKDF2, na casa de dados "h1".
+// legacy accounts whose credentials still live in Cloudflare secrets:
+// on the first correct login the user row is created with a PBKDF2 hash, in data account "h1".
 async function legacy(env, u, password) {
   for (const [name, pw, role] of [[env.APP_USER, env.APP_PASSWORD, 'all'], [env.APP_USER_CASA, env.APP_PASSWORD_CASA, 'casa']]) {
     if (!name || !pw || normUser(name) !== u || !(await passwordOk(password, pw))) continue;

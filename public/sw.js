@@ -1,6 +1,6 @@
-// Service worker: a app abre sem rede (com os últimos preços guardados).
-// Ficheiros da app: rede primeiro, cache se falhar. /api/: sempre rede.
-const CACHE = 'carteira-v103';
+// Service worker: the app opens offline (with the last saved prices).
+// App files: network first, cache on failure. /api/: always network.
+const CACHE = 'carteira-v105';
 const SHELL = ['/', '/index.html', '/app.css', '/app.js', '/db.js', '/sync.js', '/extrato.js', '/evo.js', '/theme.js', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', e => {

@@ -1,6 +1,6 @@
 // POST /api/banco/movimentos {from?} -> {rows:[{date, amount, desc, ref}], lastSync}
-// Lê os movimentos contabilizados desde "from" (por omissão, uns dias antes da última leitura, ou 90 dias).
-// Não grava movimentos: a app mostra-os para confirmares, como na importação de extratos.
+// Reads booked transactions since "from" (default: a few days before the last sync, or 90 days).
+// Saves no movements: the app shows them for review, as with statement import.
 import { json } from '../../../lib/auth.js';
 import { kvGet, kvSet } from '../../../lib/kv.js';
 import { eb, ebReady, toRow } from '../../../lib/eb.js';

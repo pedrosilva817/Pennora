@@ -1,5 +1,5 @@
-// POST /api/banco/ligar {password} -> {url}: endereço da página do ActivoBank onde autorizas o acesso.
-// Pede a password da app (mesmo com sessão aberta) e só pede acesso de leitura (contas, saldos, movimentos).
+// POST /api/banco/ligar {password} -> {url}: the bank page where the user authorises access.
+// Requires the app password (even with an open session) and only requests read access (accounts, balances, transactions).
 import { json } from '../../../lib/auth.js';
 import { checkPassword } from '../../../lib/guard.js';
 import { kvSet } from '../../../lib/kv.js';
@@ -12,7 +12,7 @@ export async function onRequestPost({ request, env, data }) {
   try {
     const bank = await findBank(env);
     if (!bank) return json({ error: 'Não encontrei o ActivoBank na lista do Enable Banking.' }, 502);
-    // validade pedida: o máximo que o banco aceita, até 180 dias
+    // requested validity: the most the bank accepts, up to 180 days
     const days = Math.min(180, Math.floor((bank.maximum_consent_validity || 180 * 86400) / 86400));
     const state = crypto.randomUUID(), origin = new URL(request.url).origin;
     await kvSet(env.DB, 'bankstate', { state, exp: Date.now() + 30 * 60e3 });

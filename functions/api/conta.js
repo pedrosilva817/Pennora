@@ -1,6 +1,6 @@
-// POST /api/conta {current, password} -> muda a password (termina as outras sessões desta conta).
-// DELETE /api/conta {password} -> apaga a conta. No perfil principal apaga também todos os dados
-// da casa de dados e as outras contas que a partilham; no perfil "casa" só apaga essa conta.
+// POST /api/conta {current, password} -> changes the password (ends this user's other sessions).
+// DELETE /api/conta {password} -> deletes the account. For the main role it also deletes all of the data
+// account's items and the other users sharing it; for the "casa" role it deletes only that user.
 import { json, hashPassword, sessionCookie, clearCookie } from '../../lib/auth.js';
 import { checkPassword } from '../../lib/guard.js';
 import { kvGet, kvDel } from '../../lib/kv.js';
