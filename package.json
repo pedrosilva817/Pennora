@@ -1,0 +1,21 @@
+{
+  "name": "carteira",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finanças pessoais (PWA) na Cloudflare: despesas, receitas, orçamento e investimentos com cotações automáticas.",
+  "type": "module",
+  "scripts": {
+    "db:local": "wrangler d1 migrations apply carteira --local",
+    "dev": "wrangler pages dev --port 8788",
+    "db:remote": "wrangler d1 migrations apply carteira --remote",
+    "deploy": "wrangler pages deploy",
+    "online": "node online/build.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "^6.5.438",
+    "wrangler": "^4.173.1"
+  }
+}

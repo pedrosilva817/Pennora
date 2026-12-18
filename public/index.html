@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Pennora</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="#resumo" id="home" class="home" aria-label="Pennora: ir para o início"><img src="/icon.svg" alt="">Pennora</a></h1>
+  <nav class="tabs" aria-label="Secções">
+    <a href="#resumo" data-v="resumo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Resumo</a>
+    <a href="#movimentos" data-v="movimentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Movimentos</a>
+    <a href="#casa" data-v="casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Construção</a>
+    <a href="#investimentos" data-v="investimentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Investimentos</a>
+    <a href="#dividas" data-v="dividas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Dívidas</a>
+  </nav>
+  <div class="r"><button id="priv" class="ico" aria-pressed="false" aria-label="Esconder valores" title="Esconder valores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="pri" id="addTx">+ Movimento</button><button type="button" id="tema" class="ico" aria-label="Mudar tema" title="Mudar tema"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><button type="button" id="me" class="ico me" aria-label="Conta e dados" title="Conta e dados"><span id="meI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span></button></div>
+</header>
+
+<main>
+<section id="v-resumo">
+  <div class="band hero rhero"><div class="wrap">
+    <div class="rsum">
+      <h2 class="rtit" id="hMonth">Dezembro</h2>
+      <div class="figs rfigs">
+        <div><span class="lbl">Receitas</span><b id="hInc">—</b></div>
+        <div><span class="lbl">Despesas</span><b id="hExp">—</b></div>
+        <div><span class="lbl">Investido</span><b id="hIvt">—</b></div>
+        <div class="rbal"><span class="lbl">Saldo</span><b id="hBal">—</b></div>
+      </div>
+      <div class="hnote" id="hNote" hidden></div>
+    </div>
+    <div class="rmon">
+      <div class="ch2"><h2>Últimos 6 meses</h2><span class="leg"><span class="li">Receitas</span><span class="le">Despesas</span></span></div>
+      <div class="mcols" id="months"></div>
+    </div>
+  </div></div>
+  <div class="band"><div class="wrap cols">
+    <div class="card"><div class="ch2"><h2>Gastos do mês por categoria</h2><span class="segv" id="catV" role="group" aria-label="Vista"><button type="button" data-v="bar" aria-label="Barras" title="Barras"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="18" height="3.5" rx="1.75"/><rect x="3" y="10.25" width="12" height="3.5" rx="1.75"/><rect x="3" y="16" width="7" height="3.5" rx="1.75"/></svg></button><button type="button" data-v="pie" aria-label="Circular" title="Circular"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 3.06A9 9 0 1 0 20.94 13H11z"/><path d="M13 1.06A9.5 9.5 0 0 1 22.94 11H13z"/></svg></button></span></div><div id="cats"></div></div>
+    <div class="card"><h2>Últimos movimentos</h2><div id="last"></div></div>
+  </div></div>
+</section>
+
+<section id="v-movimentos" class="band" hidden><div class="wrap">
+  <h2 class="mvtit">Movimentos</h2>
+  <div class="mvf">
+    <div class="mstep"><button type="button" id="fPrev" aria-label="Mês anterior" title="Mês anterior"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><select id="fMonth" aria-label="Mês"></select><button type="button" id="fNext" aria-label="Mês seguinte" title="Mês seguinte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <input type="hidden" id="fType" value=""><input type="hidden" id="fCat" value="">
+    <label class="fcat" id="fTL"><span id="fTIc" aria-hidden="true"></span><select id="fTS" aria-label="Tipo"><option value="">Tudo</option><option value="exp" data-ic="compras">Despesas</option><option value="inc" data-ic="salario">Receitas</option><option value="inv" data-ic="invest">Investimentos</option></select></label>
+    <label class="fcat" id="fCL"><span id="fCatIc" aria-hidden="true"></span><select id="fCS" aria-label="Categoria" data-icons="cat"></select></label>
+    <label class="fsrch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="fQ" placeholder="Procurar" aria-label="Procurar movimentos"></label>
+  </div>
+  <div class="card" style="padding:8px 12px"><div id="txList"></div></div>
+  <div class="card" id="recCard" style="margin-top:20px" hidden><h2>Recorrentes</h2><p class="sub" style="margin-top:-8px">Lançados automaticamente todos os meses.</p><div id="recList"></div></div>
+</div></section>
+
+<section id="v-investimentos" class="band" hidden><div class="wrap">
+  <div class="bar2">
+    <h2 style="margin:0">Investimentos</h2>
+    <div class="r"><button id="refresh" class="rfb" title="Atualizar preços" aria-label="Atualizar preços"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/><path d="M20 20v-4h-4"/></svg><span>Atualizar preços</span></button><button class="pri" id="addInv">+ Ativo</button></div>
+  </div>
+  <div class="ihero">
+    <div class="big" id="pVal">—</div>
+    <div class="evsum" id="evSum"></div>
+    <div class="imeta">
+      <span>Ganho total <span id="pGain"></span></span>
+      <span>Hoje <span id="pToday"></span></span>
+      <span>Investido <b id="pCost" class="pc"></b></span>
+      <span id="pRealL" hidden title="Ganho de vendas (recebido menos o que essas unidades custaram) mais dividendos">Realizado</span><span id="pReal" hidden></span>
+    </div>
+  </div>
+  <div class="evo ievo">
+    <div class="evrow"><div class="evleg" id="evLeg"></div></div>
+    <div id="evo" class="evc"><p class="sub" style="padding:40px 0;text-align:center">A carregar o histórico…</p></div>
+    <div class="rng per iper" id="evR" role="group" aria-label="Período"></div>
+    <p class="sub" id="evNote" style="margin:6px 0 0"></p>
+  </div>
+  <div class="ipos">
+    <div class="ch2"><h2>Posições</h2><span class="r2"><span class="sub" id="posN"></span><span class="segv" id="invV" role="group" aria-label="Vista"><button type="button" data-v="bar" aria-label="Barra" title="Barra"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="2" y="9" width="9" height="6" rx="2"/><rect x="12.5" y="9" width="5" height="6" rx="1.5"/><rect x="19" y="9" width="3" height="6" rx="1.5"/></svg></button><button type="button" data-v="pie" aria-label="Circular" title="Circular"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 3.06A9 9 0 1 0 20.94 13H11z"/><path d="M13 1.06A9.5 9.5 0 0 1 22.94 11H13z"/></svg></button></span></span></div>
+    <div class="alloc" id="alloc"></div>
+    <div id="invPie" hidden></div>
+    <div id="invList"></div>
+  </div>
+  <div hidden><div id="pal"><div id="distV"></div><div id="donut"></div><div id="allocLeg"></div></div></div>
+  <p class="sub" id="pStatus"></p>
+</div></section>
+
+<section id="v-casa" class="band" hidden><div class="wrap">
+  <div class="bar2"><h2 style="margin:0">Construção</h2><button type="button" class="pri" id="addCasa">+ Despesa</button></div>
+  <div class="chero2">
+    <div class="rsum">
+      <div class="figs rfigs">
+        <div><span class="lbl">Este mês</span><b id="cMes">—</b></div>
+        <div><span class="lbl">Média por mês</span><b id="cAvg">—</b></div>
+        <div><span class="lbl">Despesas registadas</span><b id="cN">—</b></div>
+        <div class="rbal"><span class="lbl">Total gasto</span><b id="cTot">—</b></div>
+      </div>
+      <div class="hnote" id="cSub"></div>
+      <div id="cBud"></div>
+    </div>
+    <div class="rmon">
+      <div class="ch2"><h2>Gasto por mês</h2><span class="leg"><span class="le">Despesas</span></span></div>
+      <div class="mcols" id="cMonths"></div>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:20px">
+    <div class="card"><div class="ch2"><h2>Por categoria</h2><span class="segv" id="cTypV" role="group" aria-label="Vista"><button type="button" data-v="bar" aria-label="Barras" title="Barras"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="4.5" width="18" height="3.5" rx="1.75"/><rect x="3" y="10.25" width="12" height="3.5" rx="1.75"/><rect x="3" y="16" width="7" height="3.5" rx="1.75"/></svg></button><button type="button" data-v="pie" aria-label="Circular" title="Circular"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11 3.06A9 9 0 1 0 20.94 13H11z"/><path d="M13 1.06A9.5 9.5 0 0 1 22.94 11H13z"/></svg></button></span></div><div id="cTypes"></div></div>
+    <div class="card"><div class="ch2"><h2>Despesas</h2><label class="fcat" id="cFL"><span id="cFIc" aria-hidden="true"></span><select id="cFilt" aria-label="Filtrar por categoria" data-icons="cat"></select></label></div><div id="cList"></div></div>
+  </div>
+</div></section>
+
+<section id="v-dividas" class="band" hidden><div class="wrap">
+  <div class="bar2"><h2 style="margin:0">Dívidas</h2><button type="button" class="pri" id="addDebt">+ Dívida</button></div>
+  <div class="card dhero" id="dHero"></div>
+  <div id="dList"></div>
+</div></section>
+</main>
+
+<dialog id="dDebt"><form id="fDebt">
+  <h2 id="dDebtT">Nova dívida</h2>
+  <label>Nome<input name="name" maxlength="60" required placeholder="ex.: Terreno, Carro, Empréstimo"></label>
+  <label>A quem deves<input name="to" maxlength="60" placeholder="opcional"></label>
+  <div class="two"><label>Valor total (€)<input name="total" type="number" step="0.01" min="0.01" inputmode="decimal" required></label><label>Desde<input name="start" type="month" required></label></div>
+  <div class="acts"><button type="button" class="del" id="delDebt">Apagar</button><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dPay"><form id="fPay">
+  <h2 id="dPayT">Novo pagamento</h2>
+  <div class="two"><label>Valor (€)<input name="v" type="number" step="0.01" min="0.01" inputmode="decimal" required></label><label>Data<input name="d" type="date" required></label></div>
+  <div class="acts"><button type="button" class="del" id="delPay">Apagar</button><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dCasa"><form id="fCasa">
+  <h2 id="dCasaT">Nova despesa da obra</h2>
+  <div class="two"><label>Valor (€)<input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required></label><label>Data<input name="date" type="date" required></label></div>
+  <label>Descrição<input name="note" maxlength="120" placeholder="ex.: Tijolo, eletricista, licença da câmara"></label>
+  <label>Fornecedor<input name="forn" maxlength="80" placeholder="opcional"></label>
+  <label>Categoria<select name="sub"></select></label>
+  <div class="acts"><button type="button" class="del" id="delCasa">Apagar</button><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dTx"><form id="fTx">
+  <h2 id="dTxT">Novo movimento</h2>
+  <div class="seg seg3" role="radiogroup" aria-label="Tipo">
+    <label><input type="radio" name="type" value="exp" checked><span>Despesa</span></label>
+    <label><input type="radio" name="type" value="inc"><span>Receita</span></label>
+    <label><input type="radio" name="type" value="inv"><span>Investimento</span></label>
+  </div>
+  <div class="two">
+    <label>Valor (€)<input name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
+    <label>Data<input name="date" type="date" required></label>
+  </div>
+  <label><span class="lrow">Categoria<button type="button" id="catMng" class="link">Gerir</button></span><select name="cat" required data-icons="cat"></select><input name="catNew" placeholder="Nome da nova categoria" maxlength="40" hidden></label>
+  <label>Descrição<input name="note" maxlength="80"></label>
+  <label class="chk"><input type="checkbox" name="rep"> Repetir todos os meses neste dia</label>
+  <div class="acts"><button type="button" class="del" id="delTx">Apagar</button><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></div>
+</form></dialog>
+<datalist id="catList"></datalist>
+
+<dialog id="dInv" class="wide"><form id="fInv">
+  <h2 id="dInvT">Novo ativo</h2>
+  <section id="aBox" class="abox" hidden>
+    <div class="evsum asum" id="aSum"></div>
+    <div id="aEvo" class="evc"></div>
+    <div class="rng per aper" id="aR" role="group" aria-label="Período"></div>
+    <p class="sub aleg" id="aLeg"></p>
+  </section>
+  <label>Procurar ativo<span class="srch"><input id="sq" placeholder="ex.: VWCE, Apple, Bitcoin" autocomplete="off"><button type="button" id="sgo">Procurar</button></span></label>
+  <div id="sres" class="sres"></div>
+  <div id="invSum" class="isum" hidden></div>
+  <button type="button" class="link" id="invFix" hidden>Corrigir dados manualmente</button>
+  <div id="invFields" class="ifields">
+  <div class="two">
+    <label>Ticker<input name="symbol" maxlength="20" style="text-transform:uppercase" placeholder="VWCE.DE"></label>
+    <label>Tipo<select name="kind"><option>ETF</option><option>Ação</option><option>Cripto</option><option>Obrigação</option><option>Outro</option></select></label>
+  </div>
+  <label>Nome<input name="title" maxlength="80" required></label>
+  <div class="two">
+    <label>Quantidade<input name="qty" type="number" step="any" min="0" required></label>
+    <label>Preço médio (€)<input name="avg" type="number" step="any" min="0" required></label>
+  </div>
+  <div class="two">
+    <label>Preço atual (€)<input name="price" type="number" step="any" min="0" required></label>
+    <label class="chk"><input type="checkbox" name="auto" checked> Atualizar preço automaticamente</label>
+  </div>
+  </div>
+  <section id="lotBox" class="lots" hidden><div class="lh"><h3>Transações</h3><span class="sub" id="lotSum"></span></div><div class="lscr"><table><thead><tr><th>Data</th><th class="n">Qtd</th><th class="n">Preço</th><th class="n">Total</th><th class="n">Ganho</th><th></th></tr></thead><tbody id="lotRows"></tbody></table></div></section>
+  <details id="buyBox"><summary>Registar compra, venda ou dividendo</summary>
+    <div class="seg seg3" id="bKind" role="radiogroup" aria-label="Tipo de transação" style="margin-bottom:10px"><label><input type="radio" name="bk" value="b" checked><span>Compra</span></label><label><input type="radio" name="bk" value="s"><span>Venda</span></label><label><input type="radio" name="bk" value="d"><span>Dividendo</span></label></div>
+    <label>Data<input id="bDate" type="date"></label>
+    <div class="two"><label id="bQtyL"><span>Quantidade comprada</span><input id="bQty" type="number" step="any" min="0"></label><label><span id="bPxT">Total pago (€, com comissões)</span><input id="bPx" type="number" step="any" min="0"></label></div>
+    <button type="button" id="bAdd" style="margin-top:10px">Somar à posição</button>
+  </details>
+  <p class="sub" id="qInfo" style="margin:0"></p>
+  <div class="acts"><button type="button" class="del" id="delInv">Apagar</button><button type="button" data-close>Cancelar</button><button class="pri">Guardar</button></div>
+</form></dialog>
+
+
+<dialog id="dPw"><form id="fPw">
+  <h2 id="dPwT">Confirmar</h2>
+  <p class="sub" id="dPwX" style="margin:-6px 0 4px"></p>
+  <input type="text" name="username" value="carteira" autocomplete="username" hidden>
+  <label>Password da app<input id="pw2" type="password" autocomplete="current-password" required></label>
+  <p class="sub neg" id="pwErr" style="margin:0"></p>
+  <div class="acts"><button type="button" data-close>Cancelar</button><button class="pri danger" id="pwGo">Confirmar</button></div>
+</form></dialog>
+
+<dialog id="dLogin" aria-labelledby="lgT"><form id="fLogin">
+  <div class="lbrand"><img src="/icon.svg" alt=""><b>Pennora</b></div>
+  <h2 id="lgT">Entrar</h2>
+  <p class="sub lsub">As tuas contas, a obra e os investimentos, num só sítio.</p>
+  <label>Utilizador<input id="lu" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+  <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
+  <label id="pwcL" hidden>Repetir password<input id="pwc" type="password" autocomplete="new-password"></label>
+  <p class="sub lhint" id="lgHint" hidden>Pelo menos 10 caracteres. A tua conta começa vazia e os dados só são visíveis para ti.</p>
+  <label class="chk"><input type="checkbox" id="lkeep" checked> Manter sessão iniciada 30 dias</label>
+  <p class="sub neg" id="loginErr" style="margin:0"></p>
+  <div class="acts"><button class="pri" id="lgGo">Entrar</button></div>
+  <p class="lswitch"><span id="lgQ">Ainda não tens conta?</span> <button type="button" class="link" id="lgMode">Criar conta</button></p>
+  <p class="sub lfoot">Ligação protegida. Ao fim de 5 tentativas erradas, o acesso fica bloqueado durante 15 minutos.</p>
+</form></dialog>
+
+
+<dialog id="dCats"><form id="fCats" method="dialog">
+  <h2>Categorias</h2>
+  <div class="seg seg3" role="radiogroup" aria-label="Tipo">
+    <label><input type="radio" name="ctype" value="exp"><span>Despesa</span></label>
+    <label><input type="radio" name="ctype" value="inc"><span>Receita</span></label>
+    <label><input type="radio" name="ctype" value="inv"><span>Investimento</span></label>
+  </div>
+  <p class="sub" style="margin:0">Toca no ícone para o mudar. O nome muda-se diretamente e atualiza os movimentos.</p>
+  <div id="catRows" class="catrows"></div>
+  <div class="srch catnew"><button type="button" class="cic" id="catNewIc" aria-label="Escolher ícone da nova categoria" title="Escolher ícone"></button><input id="catNewName" placeholder="Nova categoria" maxlength="40"><button type="button" id="catAdd">Adicionar</button></div>
+  <div id="catNewPick"></div>
+  <div class="acts"><button class="pri">Fechar</button></div>
+</form></dialog>
+
+<dialog id="dBank" class="wide"><form id="fBank">
+  <h2>Importar extrato</h2>
+  <p class="sub" id="bankInfo" style="margin:-6px 0 0"></p>
+  <label class="chk"><input type="checkbox" id="bankAll" checked> Selecionar todos</label>
+  <div id="bankRows" class="bankrows"></div>
+  <div class="acts"><button type="button" data-close>Cancelar</button><button class="pri" id="bankGo">Importar</button></div>
+</form></dialog>
+
+<dialog id="dMe"><div class="mewrap">
+  <h2 class="mehead"><span class="av" id="meAv" aria-hidden="true"></span><span><span id="who">A tua conta</span><small id="syncSt">A sincronizar…</small></span></h2>
+  <div class="mgrp onlyall"><h3>Banco</h3>
+    <div id="bkBox" class="bkbox" hidden><p class="sub" id="bkSt"></p><div class="r"><button type="button" id="bkSync" hidden>Sincronizar banco</button><button type="button" id="bkLink">Ligar banco</button><button type="button" id="bkOff" class="ghost" hidden>Desligar</button></div></div>
+    <label for="bank" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span><b>Importar extrato</b><small>PDF, CSV ou Excel do teu banco</small></span></label><input type="file" id="bank" accept=".pdf,.csv,.txt,.xls,.xlsx,.htm,.html,application/pdf" hidden>
+  </div>
+  <div class="mgrp onlyall"><h3>Cópia de segurança</h3>
+    <button type="button" id="exp" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/></svg><span><b>Exportar cópia</b><small>Guarda um ficheiro com todos os teus dados</small></span></button>
+    <label for="imp" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span><b>Repor cópia</b><small>Substitui os dados por um ficheiro exportado</small></span></label><input type="file" id="imp" accept="application/json,.json" hidden>
+  </div>
+  <div class="mgrp"><h3>Conta</h3>
+    <button type="button" id="chpw" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Mudar password</b></span></button>
+    <button type="button" id="logout" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg><span><b>Terminar sessão</b></span></button>
+  </div>
+  <div class="mgrp onlymob"><h3>Aparência</h3>
+    <button type="button" id="tema2" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span><b id="tema2T">Modo diurno</b><small>Muda entre claro e escuro</small></span></button>
+  </div>
+  <div class="mgrp mdanger"><h3>Zona perigosa</h3>
+    <button type="button" id="wipe" class="mrow onlyall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span><b>Apagar todos os dados</b><small>A conta fica, vazia</small></span></button>
+    <button type="button" id="delacc" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12-5M16 16l5 5M21 16l-5 5"/></svg><span><b>Apagar conta</b><small>Apaga a conta e os dados, sem volta</small></span></button>
+  </div>
+</div></dialog>
+
+<dialog id="dAcc"><form id="fAcc">
+  <h2>Mudar password</h2>
+  <label>Password atual<input id="ac0" type="password" autocomplete="current-password" required></label>
+  <label>Password nova<input id="ac1" type="password" autocomplete="new-password" minlength="10" required></label>
+  <label>Repetir a nova<input id="ac2" type="password" autocomplete="new-password" minlength="10" required></label>
+  <p class="sub" style="margin:0">Pelo menos 10 caracteres. As sessões abertas noutros aparelhos terminam.</p>
+  <p class="sub neg" id="acErr" style="margin:0"></p>
+  <div class="acts"><button type="button" data-close>Cancelar</button><button class="pri">Mudar</button></div>
+</form></dialog>
+
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
