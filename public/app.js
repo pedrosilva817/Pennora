@@ -727,14 +727,14 @@ function drawBuild() {
   } else $('#cBud').innerHTML = `<button type="button" class="link" id="cBudE">+ Definir um orçamento para a obra</button>`;
   // by category and by supplier
   const group = key => { const g = {}; for (const x of all) { const k = key(x); g[k] = (g[k] || { v: 0, n: 0 }); g[k].v += +x.amount; g[k].n++; } return Object.entries(g).map(([c, o]) => ({ c, ...o })).sort((a, b) => b.v - a.v); };
-  const bars = (rows, filt) => { const vmax = Math.max(1, ...rows.map(r => r.v)); return rows.length ? rows.map(({ c, v, n }) => `<div class="brw${filt ? ' cpick' : ''}${filt && cFilt === c ? ' on' : ''}" ${filt ? `data-cfilt="${esc(c)}" tabindex="0" title="Ver só ${esc(c)}"` : ''}><span class="bn">${esc(c)}<small class="sub"> · ${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)} <span class="sub">${Math.round(v / (tot || 1) * 100)}%</span></span><span class="trk"><i style="width:${v / vmax * 100}%"></i></span></div>`).join('') : '<div class="empty">Sem dados.</div>'; };
+  const bars = (rows, filt) => { const vmax = Math.max(1, ...rows.map(r => r.v)); return rows.length ? rows.map(({ c, v, n }) => `<div class="brw${filt ? ' cpick' : ''}${filt && cFilt === c ? ' on' : ''}" ${filt ? `data-cfilt="${esc(c)}" tabindex="0" title="Ver só ${esc(c)}"` : ''}><span class="bn">${esc(c)}<small class="sub cnt">${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)} <span class="sub">${Math.round(v / (tot || 1) * 100)}%</span></span><span class="trk"><i style="width:${v / vmax * 100}%"></i></span></div>`).join('') : '<div class="empty">Sem dados.</div>'; };
   const tv = (() => { try { return localStorage.getItem('carteira.cTypV') || 'bar'; } catch (e) { return 'bar'; } })();
   for (const bt of document.querySelectorAll('#cTypV button')) bt.setAttribute('aria-pressed', bt.dataset.v === tv);
   const trows = group(x => x.sub || 'Outros'), tmax = Math.max(1, ...trows.map(r => r.v)), tp = v => Math.round(v / (tot || 1) * 100) + '%';
   const tattr = c => `data-cfilt="${esc(c)}" tabindex="0" title="Ver só ${esc(c)}"`;
   if (!trows.length) $('#cTypes').innerHTML = '<div class="empty">Sem dados.</div>';
   else if (tv === 'pie') $('#cTypes').innerHTML = pieHtml(trows.map(r => ({ c: r.c, v: r.v })), tot, e0c.format(tot), 'no total', r => `class="crowp${cFilt === r.c ? ' on' : ''}" ${tattr(r.c)}`);
-  else $('#cTypes').innerHTML = trows.map(({ c, v, n }, i) => `<div style="--c:${catCol(i, trows.length)}" class="crow2${cFilt === c ? ' on' : ''}" ${tattr(c)}><div class="ct"><span>${esc(c)}<small class="sub"> · ${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)}<small>${tp(v)}</small></span></div><span class="cbar"><i style="width:${v / tmax * 100}%"></i></span></div>`).join('');
+  else $('#cTypes').innerHTML = trows.map(({ c, v, n }, i) => `<div style="--c:${catCol(i, trows.length)}" class="crow2${cFilt === c ? ' on' : ''}" ${tattr(c)}><div class="ct"><span>${esc(c)}<small class="sub cnt">${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)}<small>${tp(v)}</small></span></div><span class="cbar"><i style="width:${v / tmax * 100}%"></i></span></div>`).join('');
   // list grouped by month, with a category filter
   const cats = [...new Set(all.map(x => x.sub || 'Outros'))].sort();
   if (cFilt && !cats.includes(cFilt)) cFilt = '';
@@ -887,14 +887,18 @@ let evRange = (() => { try { return localStorage.getItem('carteira.evR') || '1A'
 const eur0 = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const mShort = v => eur0.format(v);
 const dLong = d => new Date(d + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
-async function loadHist(force) {
+// which symbols and start date the history must cover; it changes when an asset is added
+const histNeed = () => {
   const syms = [...new Set(S.inv.filter(h => h.symbol && evo.everHeld(h)).map(h => h.symbol))].sort();
   const from = S.inv.flatMap(h => (h.buys || []).map(b => b.d)).sort()[0] || new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
-  const key = syms.join(',') + '|' + from;
+  return { syms, from, key: syms.join(',') + '|' + from };
+};
+async function loadHist(force) {
+  const { syms, from, key } = histNeed();
   if (!syms.length || histBusy) return;
   // cached on the device for 6 hours
   try { const c = JSON.parse(localStorage.getItem('carteira.hist') || 'null'); if (!force && c && c.key === key && Date.now() - c.at < 6 * 3600e3) { hist = c.h; histKey = key; drawEvo(); return; } } catch (e) {}
-  histBusy = true;
+  histBusy = true; histKey = key; // set before fetching, so a failure is not retried on every redraw
   try {
     const r = await api('/api/history?s=' + encodeURIComponent(syms.join(',')) + '&from=' + from);
     hist = r.hist; histKey = key;
@@ -914,6 +918,7 @@ function legend(p) {
 function drawEvo() {
   const card = $('.evo'); if (!card) return;
   card.hidden = !S.inv.some(evo.everHeld);
+  if (!card.hidden && histNeed().key !== histKey) loadHist();
   if (card.hidden || !hist) return;
   const all = evo.buildSeries(S.inv, hist);
   const zoomed = !!evZoom;
@@ -1218,7 +1223,7 @@ $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault(); const b = e.target.querySelector('button.pri'); $('#loginErr').textContent = '';
   if (signup && $('#pw').value !== $('#pwc').value) { $('#loginErr').textContent = 'As passwords não são iguais.'; return; }
   b.disabled = true;
-  try { const j = await sync.login($('#pw').value, $('#lu').value, $('#lkeep').checked, signup ? '/api/registo' : '/api/login'); $('#pwc').value = ''; if (signup) { lgMode(false); toast('Conta criada. Bem-vindo à Carteira!'); } try { localStorage.setItem('carteira.user', $('#lu').value.trim()); } catch {} setRole(j.role || 'all'); $('#pw').value = ''; $('#dLogin').close(); await refreshAll(); }
+  try { const j = await sync.login($('#pw').value, $('#lu').value, $('#lkeep').checked, signup ? '/api/registo' : '/api/login'); $('#pwc').value = ''; if (signup) { lgMode(false); toast('Conta criada. Bem-vindo à Pennora!'); } try { localStorage.setItem('carteira.user', $('#lu').value.trim()); } catch {} setRole(j.role || 'all'); $('#pw').value = ''; $('#dLogin').close(); await refreshAll(); }
   catch (err) { $('#loginErr').textContent = err instanceof sync.AuthError ? 'Utilizador ou password errados.' : err.message; }
   finally { b.disabled = false; }
 });

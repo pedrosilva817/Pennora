@@ -1,0 +1,4 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "app.pennora", "sha256_cert_fingerprints": ["11:5B:2F:7A:59:7E:9A:5F:33:C1:F5:B5:D9:BA:49:49:93:41:3C:41:52:61:6F:E6:F3:92:BF:F4:77:28:BF:22"] }
+}]

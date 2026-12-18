@@ -16,3 +16,13 @@ export*
 *.db
 *.sqlite
 .claude/
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/.signer/

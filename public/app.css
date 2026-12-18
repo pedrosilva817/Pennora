@@ -1132,3 +1132,7 @@ html[data-boot] body>:not(dialog){visibility:hidden}
 .ddo[disabled]{opacity:.4;cursor:default}
 .ddmenu{inset:auto;margin:0;color:var(--ink)}.ddmenu:popover-open{display:block}
 #cFilt{max-width:16em}
+
+/* house build categories: the expense count follows the name; on phones it moves to its own line so it is never cut */
+.cnt::before{content:' · '}
+@media (max-width:560px){.crow2 .ct small.cnt{display:block;margin-top:2px}.crow2 .cnt::before{content:none}}

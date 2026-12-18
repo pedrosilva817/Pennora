@@ -1,7 +1,7 @@
 // Service worker: the app opens offline (with the last saved prices).
 // App files: network first, cache on failure. /api/: always network.
-const CACHE = 'carteira-v105';
-const SHELL = ['/', '/index.html', '/app.css', '/app.js', '/db.js', '/sync.js', '/extrato.js', '/evo.js', '/theme.js', '/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'carteira-v108';
+const SHELL = ['/', '/index.html', '/app.css', '/app.js', '/db.js', '/sync.js', '/extrato.js', '/evo.js', '/theme.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
