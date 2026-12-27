@@ -1131,3 +1131,42 @@ html[data-boot] body>:not(dialog){visibility:hidden}
 /* house build categories: the expense count follows the name; on phones it moves to its own line so it is never cut */
 .cnt::before{content:' · '}
 @media (max-width:560px){.crow2 .ct small.cnt{display:block;margin-top:2px}.crow2 .cnt::before{content:none}}
+
+/* categories: one fixed colour each, with the icon in dark ink on top */
+.cdot{width:38px;height:38px;border-radius:999px;display:grid;place-items:center;flex:none;background:var(--c);color:#0b0b0b}
+.cdot.no{background:var(--warn-bg);color:var(--warn)}
+.it .ic.col,.cic.col{background:var(--c);color:#0b0b0b}
+#last .amt.neg,#txList .amt.neg{color:var(--ink)}
+.rstep{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.rstep .rtit{margin:0;font-size:18px;text-align:center}
+.rstep button{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:999px;background:var(--soft);color:var(--ink)}
+.rstep button:disabled{opacity:.3;cursor:default}
+.cring{display:grid;place-items:center;margin:4px 0 12px}
+.cring .dn1{fill:var(--ink);font-size:15px;font-weight:700}.cring .dn2{fill:var(--mut);font-size:9.5px}
+.cavg{margin:0 0 4px}.cavg b{color:var(--ink)}
+.crow3{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.crow3:last-child{border-bottom:0}
+.crow3 .cn{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.crow3 .cbar{display:block;margin:6px 0 0}.crow3 .cbar i{background:var(--c)}
+.crow3 .n{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.crow3 .n small{display:inline-block;min-width:2.6em;margin-left:6px;text-align:right;font-weight:500;font-size:12.5px;color:var(--mut)}
+.crow3:hover .cn{text-decoration:underline;text-underline-offset:3px}
+.crow3:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.day.dayt{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:8px 12px;border-radius:10px;background:var(--soft);color:var(--ink)}
+.day.dayt:first-child{margin-top:4px}
+.dayt b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dayt b.pos{color:var(--up)}.dayt b.neg{color:var(--down)}
+.catr .copick{grid-column:1/-1}
+.copick{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:10px 10px 0}
+.copick button{justify-self:center;width:30px;height:30px;min-height:30px;padding:0;border:0;border-radius:999px;background:var(--c)}
+.copick button[aria-selected=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.priv :is(.crow3 .n,.dayt b,.cring text,.cavg b){filter:blur(8px)}
+/* on phones the four figures sit two by two, so the chart shows up sooner */
+@media (max-width:560px){
+  .rfigs{grid-template-columns:1fr 1fr;gap:14px 20px;margin-top:10px}
+  .rfigs>*,.rfigs>.rbal{display:block;padding:0;border:0!important}
+  .rfigs b,.rfigs>.rbal b{display:block;font-size:19px}
+  .rfigs>.rbal .lbl{color:var(--mut);font-weight:400}
+}
+/* medium screens: tabs take the space between the logo and the buttons, so they never overlap */
+@media(min-width:1001px) and (max-width:1240px){header{grid-template-columns:auto minmax(0,1fr) auto}.tabs a{padding:8px}}

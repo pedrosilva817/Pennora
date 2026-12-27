@@ -30,7 +30,7 @@
 <section id="v-resumo">
   <div class="band hero rhero"><div class="wrap">
     <div class="rsum">
-      <h2 class="rtit" id="hMonth">Dezembro</h2>
+      <div class="rstep"><button type="button" id="rPrev" aria-label="Mês anterior" title="Mês anterior"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="rtit" id="hMonth" aria-live="polite">Dezembro</h2><button type="button" id="rNext" aria-label="Mês seguinte" title="Mês seguinte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <div class="figs rfigs">
         <div><span class="lbl">Receitas</span><b id="hInc">—</b></div>
         <div><span class="lbl">Despesas</span><b id="hExp">—</b></div>
@@ -40,7 +40,7 @@
       <div class="hnote" id="hNote" hidden></div>
     </div>
     <div class="rmon">
-      <div class="ch2"><h2>Últimos 6 meses</h2><span class="leg"><span class="li">Receitas</span><span class="le">Despesas</span></span></div>
+      <div class="ch2"><h2 id="monT">Últimos 6 meses</h2><span class="leg"><span class="li">Receitas</span><span class="le">Despesas</span></span></div>
       <div class="mcols" id="months"></div>
     </div>
   </div></div>
@@ -234,7 +234,7 @@
     <label><input type="radio" name="ctype" value="inc"><span>Receita</span></label>
     <label><input type="radio" name="ctype" value="inv"><span>Investimento</span></label>
   </div>
-  <p class="sub" style="margin:0">Toca no ícone para o mudar. O nome muda-se diretamente e atualiza os movimentos.</p>
+  <p class="sub" style="margin:0">Toca no ícone para mudar a cor e o desenho. O nome muda-se diretamente e atualiza os movimentos.</p>
   <div id="catRows" class="catrows"></div>
   <div class="srch catnew"><button type="button" class="cic" id="catNewIc" aria-label="Escolher ícone da nova categoria" title="Escolher ícone"></button><input id="catNewName" placeholder="Nova categoria" maxlength="40"><button type="button" id="catAdd">Adicionar</button></div>
   <div id="catNewPick"></div>

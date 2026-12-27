@@ -9,9 +9,9 @@ The interface is in European Portuguese.
 ### Everyday money
 - **Movements**: expenses, income and transfers to investments. Each has a category, a date and an optional note.
 - **Filters**: by month (with previous/next stepping), by type, by category and by free-text search.
-- **Categories**: you can create, rename and reorder your own. Each one has an icon, picked from a built-in set or suggested automatically from the name.
+- **Categories**: you can create, rename and reorder your own. Each one has a fixed colour and an icon, picked from a built-in set or suggested automatically from the name.
 - **Recurring entries**: mark a movement as "repeat every month" and the app adds it automatically.
-- **Summary**: the month's income, expenses, amount invested and balance, a six-month bar chart, and spending by category as bars or a pie chart.
+- **Summary**: any month (previous/next stepping), with its income, expenses, amount invested and balance, a six-month bar chart, spending by category as a ring or bars, and the daily average.
 - **Statement import**: reads bank statements (CSV, Excel, PDF) on the device, so the file is never uploaded. Movements are categorised automatically and you review them before saving.
 
 ### Investments

@@ -119,15 +119,15 @@ const ICONS = {
   desporto: ['Desporto', /ginasio|desport|gym|futebol|padel/, '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],
   lazer:    ['Lazer', /lazer|cinema|diver|jogo|hobby|concert|espetac/, '<path d="M3 8V6h18v2a2 2 0 0 0 0 4v2H3v-2a2 2 0 0 0 0-4z" transform="translate(0 2)"/><path d="M14 8v12" stroke-dasharray="2 2"/>'],
   subscr:   ['Subscrições', /subscri|stream|netflix|spotify|disney|hbo/, '<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>'],
-  telem:    ['Telemóvel e internet', /telem|internet|tv\b|meo|nos\b|vodafone/, '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'],
+  telem:    ['Telemóvel e internet', /telem|telec|internet|tv\b|meo|nos\b|vodafone/, '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'],
   educacao: ['Educação', /educa|escola|curso|livro|propina|formac/, '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>'],
   roupa:    ['Roupa', /roupa|vestu|calcad|sapat/, '<path d="M8 3l4 2 4-2 5 4-3 3-2-1v12H8V9l-2 1-3-3z"/>'],
-  beleza:   ['Cuidados pessoais', /cabel|beleza|estetic|higien|cosmet/, '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 18M8.6 16.4L20 6"/>'],
+  beleza:   ['Cuidados pessoais', /cabel|cuidad|beleza|estetic|higien|cosmet/, '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6L20 18M8.6 16.4L20 6"/>'],
   animais:  ['Animais', /anima|pet\b|veterin|cao|gato/, '<circle cx="6" cy="10" r="1.8"/><circle cx="10" cy="6" r="1.8"/><circle cx="14" cy="6" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 12c-3 0-5 3.5-5 5.5S9 20 12 19s5 1 5-1.5-2-5.5-5-5.5z"/>'],
   bebe:     ['Filhos', /filho|bebe|crianc|creche/, '<circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/><path d="M10.5 8h.01M13.5 8h.01"/>'],
   presente: ['Presentes', /extra|bonus|presente|prenda|oferta|anivers/, '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8S10.5 4 8 4a2 2 0 0 0 0 4M12 8s1.5-4 4-4a2 2 0 0 1 0 4"/>'],
   salario:  ['Salário', /salario|ordenado|vencim|trabalho|freela/, '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>'],
-  dinheiro: ['Dinheiro', /reembols|transfer|mbway|dinheiro|venda/, '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'],
+  dinheiro: ['Dinheiro', /reembols|levantam|transfer|mbway|dinheiro|venda/, '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'],
   invest:   ['Investimentos', /invest|acoes|etf|cripto|poupan|ppr/, '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
   cartao:   ['Dívidas e banco', /divida|emprest|credito|cartao|banco|juros|comiss/, '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>'],
   impostos: ['Impostos', /impost|irs|imi|financas|taxa|multa/, '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'],
@@ -141,7 +141,19 @@ const catIcons = () => S.cfg.find(c => c.id === 'cats')?.icons || {};
 // a category's icon: the one chosen; otherwise the one its name suggests; otherwise a tag
 const catIcKey = c => { const k = catIcons()[c]; if (ICONS[k]) return k; const f = fold(c); return Object.keys(ICONS).find(k => ICONS[k][1]?.test(f)) || 'tag'; };
 const catIc = x => svgIc(!x.cat ? IC_Q : ICONS[isInv(x) && !catIcons()[x.cat] ? 'invest' : catIcKey(x.cat)][2]);
-const txItem = (x, withDate) => `<div class="it" tabindex="0" data-tx="${esc(x.id)}"><span class="ic ${!x.cat ? 'warn' : x.type === 'inc' ? 'inc' : isInv(x) ? 'iv' : ''}">${catIc(x)}</span><span class="t"><b>${esc(x.note || x.cat || '—')}</b><small>${x.cat ? esc(x.cat) : '<span class="warn">⚠ Categoria por preencher</span>'}${x.rec ? ' · ↻ mensal' : ''}${withDate ? ' · ' + esc(dShort(x.date)) : ''}</small></span><span class="amt ${txCls(x)}">${x.type === 'inc' ? '+' : '−'}${eur.format(x.amount)}</span></div>`;
+// a category's colour: the one chosen; otherwise a fixed one that depends only on its name,
+// so it is the same in every month, on every screen and on every device
+const CAT_COLORS = { obra: '#d9b03f', casa: '#2dd4bf', luz: '#fde047', compras: '#5b8cff', refeicao: '#fb923c', cafe: '#c89368', carro: '#a3e635', bus: '#7ccf5b', viagem: '#38bdf8', saude: '#fb7185', desporto: '#34d399', lazer: '#a78bfa', subscr: '#22d3ee', telem: '#f59e0b', educacao: '#facc15', roupa: '#f472b6', beleza: '#e879f9', animais: '#d6a77a', bebe: '#fda4af', presente: '#f9a8d4', salario: '#4ade80', dinheiro: '#86c5a4', invest: '#8b9cf9', cartao: '#94a3b8', impostos: '#b8c1cc', outros: '#a1a1aa' };
+const SWATCH = ['#5b8cff', '#38bdf8', '#22d3ee', '#2dd4bf', '#34d399', '#4ade80', '#a3e635', '#facc15', '#f59e0b', '#fb923c', '#fb7185', '#f472b6', '#e879f9', '#a78bfa', '#d6a77a', '#a1a1aa'];
+const catColors = () => S.cfg.find(c => c.id === 'cats')?.colors || {};
+const catColor = c => {
+  const own = catColors()[c]; if (SWATCH.includes(own)) return own;
+  const f = fold(c), k = Object.keys(ICONS).find(k => ICONS[k][1]?.test(f)); if (CAT_COLORS[k]) return CAT_COLORS[k];
+  let h = 0; for (const ch of f) h = (h * 31 + ch.codePointAt(0)) >>> 0; return SWATCH[h % SWATCH.length];
+};
+const catDot = c => c === NOCAT ? `<span class="cdot no">${svgIc(IC_Q)}</span>` : `<span class="cdot" style="--c:${catColor(c)}">${svgIc(ICONS[catIcKey(c)][2])}</span>`;
+const NOCAT = 'Sem categoria';
+const txItem = (x, withDate) => `<div class="it" tabindex="0" data-tx="${esc(x.id)}"><span class="ic ${x.cat ? 'col' : 'warn'}"${x.cat ? ` style="--c:${catColor(x.cat)}"` : ''}>${catIc(x)}</span><span class="t"><b>${esc(x.note || x.cat || '—')}</b><small>${x.cat ? esc(x.cat) : '<span class="warn">⚠ Categoria por preencher</span>'}${x.rec ? ' · ↻ mensal' : ''}${withDate ? ' · ' + esc(dShort(x.date)) : ''}</small></span><span class="amt ${txCls(x)}">${x.type === 'inc' ? '+' : '−'}${eur.format(x.amount)}</span></div>`;
 
 let invMode = (() => { try { return localStorage.getItem('carteira.invMode') || 'hoje'; } catch { return 'hoje'; } })();
 function invMobile(inv) {
@@ -166,16 +178,25 @@ document.addEventListener('click', e => {
   setFilters('', '', '__none'); location.hash = 'movimentos'; render();
 });
 
+// month shown in Summary: any month from the first movement to the current one
+let rMonth = curMonth();
+const firstMonth = () => S.tx.reduce((a, x) => x.date.slice(0, 7) < a ? x.date.slice(0, 7) : a, curMonth());
+const addMonths = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+$('#rPrev').onclick = () => { if (rMonth > firstMonth()) { rMonth = addMonths(rMonth, -1); render(); } };
+$('#rNext').onclick = () => { if (rMonth < curMonth()) { rMonth = addMonths(rMonth, 1); render(); } };
+
 function render() {
-  const m = curMonth(), mt = S.tx.filter(x => x.date.startsWith(m));
+  const m = rMonth, mt = S.tx.filter(x => x.date.startsWith(m));
   const inc = sum(mt, 'inc'), exp = sum(mt, 'exp'), ivt = sum(mt, 'inv'), p = port(), none = !S.tx.length && !S.inv.length;
   $('#hMonth').textContent = (t => t[0].toUpperCase() + t.slice(1))(mName(m, true));
+  $('#rPrev').disabled = m <= firstMonth(); $('#rNext').disabled = m >= curMonth();
   $('#hBal').textContent = sgn(inc - exp - ivt); $('#hBal').className = inc - exp - ivt > 0.004 ? 'pos' : inc - exp - ivt < -0.004 ? 'neg' : '';
   $('#hNote').hidden = !ivt; $('#hNote').textContent = ivt ? 'Já desconta ' + eur.format(ivt) + ' que puseste em investimentos' : '';
   $('#hInc').textContent = eur.format(inc); $('#hExp').textContent = eur.format(exp); $('#hIvt').textContent = eur.format(ivt);
 
-  const ms = [], d = new Date();
-  for (let i = 5; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); ms.push(x.getFullYear() + '-' + pad(x.getMonth() + 1)); }
+  // the last six months; when looking further back, the six months up to the chosen one
+  const end = m < addMonths(curMonth(), -5) ? m : curMonth(), ms = [-5, -4, -3, -2, -1, 0].map(i => addMonths(end, i));
+  $('#monT').textContent = end === curMonth() ? 'Últimos 6 meses' : '6 meses até ' + mName(end, true);
   const md = ms.map(k => { const a = S.tx.filter(x => x.date.startsWith(k)); return { k, i: sum(a, 'inc'), e: sum(a, 'exp'), v: sum(a, 'inv') }; });
   const mx = Math.max(1, ...md.map(x => Math.max(x.i, x.e)));
   const e0 = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -185,19 +206,22 @@ function render() {
     return `<div class="mcol${x.k === m ? ' cur' : ''}" title="${esc(mName(x.k, true))}: receitas ${eur.format(x.i)}, despesas ${eur.format(x.e)}${x.v ? ', investido ' + eur.format(x.v) : ''}"><div class="mbars">${empty ? '' : `${x.i ? `<i class="inc" data-tip="Receitas · ${eur.format(x.i)}" style="height:${hgt(x.i)}%"></i>` : ""}${x.e ? `<i class="exp" data-tip="Despesas · ${eur.format(x.e)}" style="height:${hgt(x.e)}%"></i>` : ""}`}</div><span class="mn">${esc(mName(x.k))}</span><span class="mb ${c}">${empty ? '—' : (b > 0.5 ? '+' : b < -0.5 ? '−' : '') + eShort(Math.abs(b))}</span></div>`;
   }).join('');
 
-  const cm = {}; for (const x of mt) if (tOf(x) === 'exp') { const k = x.cat || 'Sem categoria'; cm[k] = (cm[k] || 0) + +x.amount; }
+  const cm = {}; for (const x of mt) if (tOf(x) === 'exp') { const k = x.cat || NOCAT; cm[k] = (cm[k] || 0) + +x.amount; }
   const rows = Object.keys(cm).map(c => ({ c, v: cm[c] })).sort((a, b) => b.v - a.v), ctot = rows.reduce((t, r) => t + r.v, 0);
   const vmax = Math.max(1, ...rows.map(r => r.v));
   // spending by category: bars or pie (choice stored on the device)
-  const cv = (() => { try { return localStorage.getItem('carteira.catV') || 'bar'; } catch (e) { return 'bar'; } })();
+  const cv = (() => { try { return localStorage.getItem('carteira.catV') || 'pie'; } catch (e) { return 'pie'; } })();
   for (const bt of document.querySelectorAll('#catV button')) bt.setAttribute('aria-pressed', bt.dataset.v === cv);
   const pc = v => (v / ctot * 100).toLocaleString('pt-PT', { maximumFractionDigits: 0 }) + '%';
-  if (!rows.length) $('#cats').innerHTML = emptyBox('Sem despesas este mês.', none);
-  else if (cv === 'pie') $('#cats').innerHTML = pieHtml(rows, ctot, e0.format(ctot), 'no mês', r => `class="crowp" tabindex="0" data-cat="${esc(r.c)}" title="Ver os movimentos de ${esc(r.c)}"`);
-  else $('#cats').innerHTML = rows.map(({ c, v }, i) => `<div class="crow2" style="--c:${catCol(i, rows.length)}" tabindex="0" data-cat="${esc(c)}" title="Ver os movimentos de ${esc(c)}"><div class="ct"><span>${esc(c)}</span><span class="n">${eur.format(v)}<small>${pc(v)}</small></span></div><span class="cbar"><i style="width:${v / vmax * 100}%"></i></span></div>`).join('');
+  if (!rows.length) $('#cats').innerHTML = emptyBox(m === curMonth() ? 'Sem despesas este mês.' : 'Sem despesas neste mês.', none);
+  else {
+    const days = m === curMonth() ? +today().slice(8) : lastDay(m), avg = eur.format(ctot / days) + '/dia';
+    $('#cats').innerHTML = (cv === 'pie' ? catRing(rows, ctot, e0.format(ctot), avg) : `<p class="sub cavg">Em média, <b>${avg}</b></p>`)
+      + rows.map(({ c, v }) => `<div class="crow3" style="--c:${c === NOCAT ? 'var(--warn)' : catColor(c)}" tabindex="0" data-cat="${esc(c)}" title="Ver os movimentos de ${esc(c)}">${catDot(c)}<span class="cn">${esc(c)}${cv === 'pie' ? '' : `<span class="cbar"><i style="width:${v / vmax * 100}%"></i></span>`}</span><span class="n">${eur.format(v)}<small>${pc(v)}</small></span></div>`).join('');
+  }
 
-  const last = [...S.tx].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  $('#last').innerHTML = nocatBar() + (last.length ? `<div class="itl">${last.map(x => txItem(x, true)).join('')}</div>` : emptyBox('Ainda não há movimentos.'));
+  const last = (m === curMonth() ? [...S.tx] : mt).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  $('#last').innerHTML = nocatBar() + (last.length ? `<div class="itl">${last.map(x => txItem(x, true)).join('')}</div>` : emptyBox(m === curMonth() ? 'Ainda não há movimentos.' : 'Sem movimentos neste mês.'));
 
   fillFilters();
   const fm = $('#fMonth').value, ft = $('#fType').value, fc = $('#fCat').value, q = $('#fQ').value.trim().toLowerCase();
@@ -205,9 +229,9 @@ function render() {
   const fi = sum(fl, 'inc'), fe = sum(fl, 'exp'), fv = sum(fl, 'inv');
   $('#recCard').hidden = !S.rec.length;
   $('#recList').innerHTML = [...S.rec].sort((a, b) => a.day - b.day).map(r => `<div class="rrow"><div>${esc(r.note || r.cat)}<div class="sub">${esc(r.cat)} · dia ${r.day}</div></div><span class="n ${r.type === 'inc' ? 'pos' : r.type === 'inv' ? '' : 'neg'}">${r.type === 'inc' ? '+' : '−'}${eur.format(r.amount)}</span><button data-stop="${esc(r.id)}">Parar</button></div>`).join('');
-  let lastDay = '';
+  let prevDay = ''; const byDay = {}; for (const x of fl) byDay[x.date] = (byDay[x.date] || 0) + (x.type === 'inc' ? 1 : -1) * x.amount;
   $('#txList').innerHTML = (fc === '__none' ? '' : nocatBar()) + (fl.length ? `<div class="tots"><span>Receitas <b class="pos">+${eur.format(fi)}</b></span><span>Despesas <b class="neg">−${eur.format(fe)}</b></span>${fv ? `<span>Investido <b>${eur.format(fv)}</b></span>` : ''}<span>Saldo <b class="${fi - fe - fv < 0 ? 'neg' : ''}">${sgn(fi - fe - fv)}</b></span></div><div class="itl">${fl.map(x => {
-    const h = x.date !== lastDay ? `<div class="day">${esc(dayLabel(x.date))}</div>` : ''; lastDay = x.date; return h + txItem(x);
+    const t = Math.round(byDay[x.date] * 100) / 100, h = x.date !== prevDay ? `<div class="day dayt"><span>${esc(dayLabel(x.date))}</span><b class="${t > 0.004 ? 'pos' : t < -0.004 ? 'neg' : ''}">${sgn(t)}</b></div>` : ''; prevDay = x.date; return h + txItem(x);
   }).join('')}</div>` : emptyBox(fc === '__none' ? 'Todos os movimentos têm categoria. 👍' : 'Nenhum movimento neste filtro.', !S.tx.length));
 
   $('#pVal').textContent = eur.format(p.v);
@@ -287,12 +311,14 @@ const setMyCats = (type, list, icons) => save('cfg', { ...catsDoc(), id: 'cats',
 const setCatIcon = (c, k) => save('cfg', { ...catsDoc(), id: 'cats', icons: { ...catIcons(), [c]: k } });
 // icon picker: a grid that opens below the category (or the new category)
 let newIc = null, pickFor = null;
+const setCatColor = (c, k) => save('cfg', { ...catsDoc(), id: 'cats', colors: { ...catColors(), [c]: k } });
+const coPicker = cur => '<div class="copick" role="listbox" aria-label="Cor">' + SWATCH.map((k, i) => '<button type="button" role="option" data-co="' + k + '" style="--c:' + k + '" aria-label="Cor ' + (i + 1) + '" aria-selected="' + (k === cur) + '"></button>').join('') + '</div>';
 const icPicker = cur => '<div class="icpick" role="listbox" aria-label="Ícone">' + Object.entries(ICONS).map(([k, [t, , p]]) => '<button type="button" role="option" data-ic="' + k + '" title="' + t + '" aria-label="' + t + '" aria-selected="' + (k === cur) + '">' + svgIc(p, 20) + '</button>').join('') + '</div>';
 function drawNewIc() { const k = newIc || catIcKey($('#catNewName').value.trim()); $('#catNewIc').innerHTML = svgIc(ICONS[k][2]); $('#catNewPick').innerHTML = pickFor === '' ? icPicker(k) : ''; }
 function drawCats() {
   const n = catCount(catType), list = catsFor(catType);
   for (const r of $('#fCats').querySelectorAll('input[name=ctype]')) r.checked = r.value === catType;
-  $('#catRows').innerHTML = list.map((c, i) => `<div class="catr" data-c="${esc(c)}"><button type="button" class="cic" data-pick aria-label="Escolher ícone de ${esc(c)}" title="Escolher ícone" aria-expanded="${pickFor === c}">${svgIc(ICONS[catIcKey(c)][2])}</button><input value="${esc(c)}" aria-label="Nome da categoria" maxlength="40"><span class="sub">${n[c] ? n[c] + (n[c] === 1 ? ' mov.' : ' mov.') : 'sem uso'}</span><button type="button" data-up ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button type="button" data-delc class="danger" aria-label="Apagar">✕</button>${pickFor === c ? icPicker(catIcKey(c)) : ''}</div>`).join('');
+  $('#catRows').innerHTML = list.map((c, i) => `<div class="catr" data-c="${esc(c)}"><button type="button" class="cic col" style="--c:${catColor(c)}" data-pick aria-label="Escolher cor e ícone de ${esc(c)}" title="Escolher cor e ícone" aria-expanded="${pickFor === c}">${svgIc(ICONS[catIcKey(c)][2])}</button><input value="${esc(c)}" aria-label="Nome da categoria" maxlength="40"><span class="sub">${n[c] ? n[c] + (n[c] === 1 ? ' mov.' : ' mov.') : 'sem uso'}</span><button type="button" data-up ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button type="button" data-delc class="danger" aria-label="Apagar">✕</button>${pickFor === c ? coPicker(catColor(c)) + icPicker(catIcKey(c)) : ''}</div>`).join('');
   drawNewIc();
 }
 async function renameCat(from, to) {
@@ -300,6 +326,7 @@ async function renameCat(from, to) {
   const tx = S.tx.filter(x => tOf(x) === catType && x.cat === from).map(x => ({ ...x, cat: to }));
   const rec = S.rec.filter(x => (x.type === catType) && x.cat === from).map(x => ({ ...x, cat: to }));
   const ics = { ...catIcons() }; if (ics[from]) { ics[to] = ics[from]; delete ics[from]; }
+  const cos = catColors(); if (cos[from]) { const { [from]: co, ...rest } = cos; catsDoc().colors = { ...rest, [to]: co }; }
   setMyCats(catType, [...new Set(catsFor(catType).map(c => c === from ? to : c))], ics);
   await saveMany('tx', tx); await saveMany('rec', rec);
   toast(tx.length ? `Renomeada em ${tx.length} movimentos.` : 'Categoria renomeada.'); drawCats(); fillTxCats($('#fTx').elements.cat.value === from ? to : undefined);
@@ -312,6 +339,7 @@ $('#fCats').addEventListener('change', e => {
 $('#catRows').addEventListener('click', async e => {
   const row = e.target.closest('.catr'); if (!row) return; const c = row.dataset.c, list = catsFor(catType);
   if (e.target.closest('[data-pick]')) { pickFor = pickFor === c ? null : c; drawCats(); return; }
+  const co = e.target.closest('[data-co]'); if (co) { await setCatColor(c, co.dataset.co); drawCats(); return; }
   const ic = e.target.closest('[data-ic]'); if (ic) { await setCatIcon(c, ic.dataset.ic); pickFor = null; drawCats(); return; }
   if (e.target.matches('[data-up]')) { const i = list.indexOf(c); [list[i - 1], list[i]] = [list[i], list[i - 1]]; setMyCats(catType, list); drawCats(); }
   if (e.target.matches('[data-delc]')) {
@@ -690,6 +718,11 @@ const CATCOL = ['#5b8cff', '#a78bfa', '#f59e0b', '#2dd4bf', '#f472b6', '#a3e635'
 const catCol = (i, n) => n > 6 && i >= 5 ? '#8b8b91' : CATCOL[i];
 
 /* shared category pie chart (up to 6 slices; the rest is grouped as "Outras") */
+// ring of the month's spending: every category in its own colour, total and daily average in the middle
+function catRing(rows, tot, top, bot) {
+  const R = 52, C = 2 * Math.PI * R, gap = rows.length > 1 ? 2.5 : 0; let off = 0;
+  return `<div class="cring"><svg viewBox="0 0 132 132" width="176" height="176" role="img" aria-label="Despesas por categoria"><g transform="rotate(-90 66 66)">${rows.map(r => { const len = r.v / (tot || 1) * C, s = `<circle cx="66" cy="66" r="${R}" fill="none" style="stroke:${r.c === NOCAT ? 'var(--warn)' : catColor(r.c)}" stroke-width="17" stroke-dasharray="${Math.max(0.8, len - gap)} ${C}" stroke-dashoffset="${-off}"><title>${esc(r.c)} · ${Math.round(r.v / (tot || 1) * 100)}%</title></circle>`; off += len; return s; }).join('')}</g><text x="66" y="66" text-anchor="middle" class="dn1 cpt">${top}</text><text x="66" y="80" text-anchor="middle" class="dn2">${bot}</text></svg></div>`;
+}
 function pieHtml(rows, tot, top, bot, attr) {
   const COL = ['#5b8cff', '#a78bfa', '#f59e0b', '#2dd4bf', '#f472b6'];
   const cr = rows.length > 6 ? [...rows.slice(0, 5), { c: 'Outras', v: rows.slice(5).reduce((t, r) => t + r.v, 0), o: true }] : rows;
@@ -1172,9 +1205,9 @@ async function bkAuto() {
 
 /* spending by category → opens that category's movements */
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-cat]'); if (!c || !c.matches('.crow, .crow2, .crowp')) return;
-  const none = c.dataset.cat === 'Sem categoria';
-  setFilters(curMonth(), none ? '' : 'exp', none ? '__none' : c.dataset.cat);
+  const c = e.target.closest('[data-cat]'); if (!c || !c.matches('.crow, .crow2, .crow3, .crowp')) return;
+  const none = c.dataset.cat === NOCAT;
+  setFilters(rMonth, none ? '' : 'exp', none ? '__none' : c.dataset.cat);
   location.hash = 'movimentos'; render();
 });
 
