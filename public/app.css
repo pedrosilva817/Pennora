@@ -1226,34 +1226,12 @@ header button.ico:not([aria-pressed=true]),.bar2 button:not(.pri),#v-movimentos 
 .hx .rstep .rtit{min-width:9.5em;font-size:15px;font-weight:600}
 .hx .rstep button{width:38px;height:38px;min-height:38px;background:none}
 .hx .rstep button:hover:not(:disabled){background:var(--veil)}
-.hacts{display:grid;grid-template-columns:repeat(4,minmax(0,84px));justify-content:center;gap:12px;width:100%;margin-top:24px}
-.hacts button{display:grid;justify-items:center;gap:8px;padding:0;min-height:0;background:none;border-radius:16px;font-size:13.5px;font-weight:600;color:var(--ink)}
-.hacts button:hover{background:none}
-.hacts i{display:grid;place-items:center;width:58px;height:58px;border-radius:999px;background:var(--veil);transition:transform .15s,background .15s}
-.hacts button:hover i{background:color-mix(in srgb,var(--veil),var(--ink) 10%)}
-.hacts button:active i{transform:scale(.93)}
-.hacts .busy svg{animation:qspin 1s linear infinite}
-@keyframes qspin{to{transform:rotate(360deg)}}
 .hfigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:18px 0}
 .hfigs>div{display:grid;gap:3px;justify-items:center;text-align:center;min-width:0;padding:0 6px}
 .hfigs>div+div{border-left:1px solid var(--line)}
 .hfigs .lbl{font-size:13px}
 .hfigs b{font-size:18px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.priv :is(.hnum,.hfigs b,.hnote,.spv,.spn){filter:blur(8px)}
-
-/* spending through the month */
-.spv{display:block;font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.2;font-variant-numeric:tabular-nums}
-.spn{margin:2px 0 14px}
-.spc{position:relative;height:170px;touch-action:pan-y;cursor:crosshair}
-.spc svg{display:block;width:100%;height:100%;overflow:visible}
-.spc .cur{fill:none;stroke:var(--blue);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
-.spc .prv{fill:none;stroke:var(--mut);stroke-width:2;stroke-dasharray:5 6;opacity:.7}
-.spc .fil{fill:var(--blue);opacity:.1}
-.spc .dot{position:absolute;width:12px;height:12px;margin:-6px;border-radius:999px;background:var(--blue);box-shadow:0 0 0 3px var(--card);pointer-events:none}
-.spc .hl{position:absolute;top:0;bottom:0;width:1px;background:var(--mut);opacity:.6;pointer-events:none}
-.spx{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--mut)}
-.leg.spl{display:flex;gap:16px;margin:10px 0 0;font-size:13px;text-transform:capitalize}
-.leg .cu{--c:var(--blue)}.leg .pr{--c:var(--mut)}
+.priv :is(.hnum,.hfigs b,.hline b){filter:blur(8px)}
 
 /* lists: no rules, just space */
 .it,.crow3,.crow2,.cleg>div{border-bottom:0}
@@ -1304,7 +1282,6 @@ dialog#dLogin{--bg:var(--page)}
   .ihero .imeta>span+span:not([hidden]){border-left:1px solid var(--line)}
   .band{padding-top:12px}
 }
-@media(prefers-reduced-motion:reduce){.hacts .busy svg{animation:none}.hacts i{transition:none}}
 .hnote,.chero2 #cSub{color:color-mix(in srgb,var(--ink) 82%,transparent)}
 .card>.ch2,.rmon>.ch2{flex-wrap:nowrap}.card>.ch2 .segv{flex:none}
 /* debts: the total uses the same centred headline */
@@ -1319,3 +1296,70 @@ dialog#dLogin{--bg:var(--page)}
   .ihero .imeta>span:not([hidden])>*{min-height:22px;display:flex;align-items:center}
 }
 @media(min-width:601px){.cols{align-items:stretch}.tabs a:not([aria-current]){color:color-mix(in srgb,var(--ink) 66%,transparent)}}
+
+/* ============ simple layout: each page answers one question, the rest is one tap away ============ */
+.hline{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:16px 0 0;font-size:14.5px;color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.hline b{margin-left:3px;font-weight:700;color:var(--ink)!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hadd{display:none;margin-top:20px;min-height:48px;padding:0 26px;font-size:15.5px}
+button.more{background:none;min-height:32px;padding:0}
+.cring{margin:8px 0 16px}
+#last .it:nth-child(n+4){display:none}
+@media(min-width:601px){#last .it:nth-child(n+4){display:grid}}
+.fold{margin-top:16px}
+.fold>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;margin:-20px;padding:20px;border-radius:24px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2{margin:0}.fold>summary h2 small{margin-left:4px;font-weight:500}
+.fold[open]>summary{margin-bottom:0}
+.fold .chev{flex:none;color:var(--mut);transition:transform .2s}.fold[open] .chev{transform:rotate(180deg)}
+.fold h3{margin:20px 0 0;font-size:14.5px}
+.fold>.leg{margin:0}.fold .hfigs{padding:4px 0 12px}
+.fold>summary:focus-visible,.dmore>summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+/* movements: one row with month, search and filter */
+#fBtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;background:var(--veil);white-space:nowrap}
+#fBtn span{max-width:11em;overflow:hidden;text-overflow:ellipsis}
+#fBtn.on{background:var(--ink);color:var(--bg)}
+.fpanel{display:flex;align-items:center;gap:8px;margin:-8px 0 18px}.fpanel[hidden]{display:none}
+#fClear{padding:0 12px;min-height:44px}
+/* assets: switch between investments and debts */
+.psw{display:flex;width:fit-content;margin:0 auto 18px;padding:4px;gap:2px;border-radius:999px;background:var(--veil)}
+.psw a{padding:8px 20px;border-radius:999px;font-size:14.5px;font-weight:600;color:color-mix(in srgb,var(--ink) 75%,transparent);text-decoration:none}
+.psw a[aria-current]{background:var(--ink);color:var(--page)}
+.fold .imeta{display:grid;justify-content:stretch;gap:0;margin:0;font-size:14.5px}
+.fold .imeta>span:not([hidden]){display:flex;justify-content:space-between;align-items:center;padding:11px 0}
+.fold .imeta #pRealL{padding-bottom:0}.fold .imeta #pReal{justify-content:flex-end;padding-top:0}
+/* debts */
+.debt .dh{flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important}
+.debt .dh>div{min-width:0}.debt .dh button{flex:none}
+.debt .dnums .dleft{font-size:30px;font-weight:700;letter-spacing:-.035em}
+.dmin{margin:0}
+.dmore>summary,.dpays>summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:14.5px;padding:4px 0}
+.dmore[open]>summary{margin-bottom:10px}
+.dmore>*+*{margin-top:14px}
+@media(max-width:600px){
+  .hadd{display:inline-flex;align-items:center}
+  .fold>summary{margin:-18px -16px;padding:18px 16px}
+  .mvf{grid-template-columns:minmax(0,1fr) auto}
+  .mvf .fsrch{grid-column:1;width:auto}
+  #fBtn span{max-width:7em}
+  .fpanel{display:grid;grid-template-columns:1fr 1fr;margin-top:-10px}.fpanel[hidden]{display:none}
+  #fClear{grid-column:1/-1}
+  .tabs a{font-size:11.5px}
+}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bar2 .psw{margin:0}
+.bar2:has(.psw){flex-wrap:nowrap}
+#refresh{margin-top:12px;background:var(--soft)}#refresh svg{display:block}#refresh span{display:inline}
+.fold .imeta .chg{background:none;padding:0}
+.hline{display:grid;grid-auto-flow:column;gap:0 26px}
+.hline>span:not([hidden]){display:grid;gap:1px;font-size:13px}
+.hline b{margin:0;font-size:16px}
+#txList .tots{justify-content:space-between;padding:0 6px 4px}
+#cTypes .cn small{display:block;margin:0;font-weight:400;font-size:12.5px}
+#cTypes .crow3.on{background:var(--soft);box-shadow:-8px 0 0 var(--soft),8px 0 0 var(--soft)}
+#cList .amt.neg{color:var(--ink)}
+.ievo{padding-top:8px}
+@media(max-width:600px){
+  .psw a{padding:8px 14px}
+  #refresh{width:100%;min-height:44px}
+}
+@media(max-width:350px){.psw a{padding:8px 9px;font-size:13px}#addInv,#addDebt{padding-inline:11px;font-size:13px}.hline{gap:0 16px}}

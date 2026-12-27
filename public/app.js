@@ -82,7 +82,7 @@ async function refreshPrices(manual) {
 const VIEWS = ['resumo', 'movimentos', 'casa', 'investimentos', 'dividas'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
-  for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === v);
+  for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === (v === 'dividas' ? 'investimentos' : v)); // debts live under the same tab as investments
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;
   document.body.dataset.view = v; paintTop();
 }
@@ -183,7 +183,7 @@ document.addEventListener('click', e => {
   render();
 });
 
-const nocatBar = () => { const n = S.tx.filter(x => !x.cat).length; return n ? `<button type="button" class="nocat" data-nocat>⚠ ${n} ${n === 1 ? 'movimento com categoria' : 'movimentos com categoria'} por preencher <b>Ver</b></button>` : ''; };
+const nocatBar = () => { const n = S.tx.filter(x => !x.cat).length; return n ? `<button type="button" class="nocat" data-nocat>⚠ ${n} ${n === 1 ? 'movimento' : 'movimentos'} sem categoria <b>Ver</b></button>` : ''; };
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-nocat]')) return;
   setFilters('', '', '__none'); location.hash = 'movimentos'; render();
@@ -196,34 +196,10 @@ const addMonths = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new
 $('#rPrev').onclick = () => { if (rMonth > firstMonth()) { rMonth = addMonths(rMonth, -1); render(); } };
 $('#rNext').onclick = () => { if (rMonth < curMonth()) { rMonth = addMonths(rMonth, 1); render(); } };
 
-// spending added up day by day, against the month before (dashed)
-const cumBy = ym => { const n = lastDay(ym), a = Array(n).fill(0); for (const x of S.tx) if (tOf(x) === 'exp' && x.date.startsWith(ym)) a[+x.date.slice(8) - 1] += +x.amount; for (let i = 1; i < n; i++) a[i] += a[i - 1]; return a; };
-function drawSpend(m) {
-  const box = $('#spend'), pm = addMonths(m, -1), full = cumBy(m), upTo = m === curMonth() ? +today().slice(8) : full.length, a = full.slice(0, upTo), b = cumBy(pm);
-  const now = a.at(-1), hasPrev = b.at(-1) > 0, top = Math.max(now, hasPrev ? b.at(-1) : 0), days = Math.max(full.length, b.length);
-  if (!top) { box.innerHTML = emptyBox('Sem despesas para mostrar.'); return; }
-  const W = 600, H = 180, X = i => i / (days - 1) * W, Y = v => H - 6 - v / top * (H - 16), nm = k => MONTHS_LONG[+k.slice(5, 7) - 1];
-  const path = s => s.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
-  const prevAt = i => b[Math.min(i, b.length - 1)], diff = now - prevAt(upTo - 1);
-  const note = !hasPrev ? 'Sem despesas em ' + nm(pm) + ' para comparar' : Math.abs(diff) < 0.005 ? 'Igual a ' + nm(pm) : eur.format(Math.abs(diff)) + (diff < 0 ? ' a menos' : ' a mais') + ' do que em ' + nm(pm) + (m === curMonth() ? ' até ao mesmo dia' : '');
-  box.innerHTML = `<b class="spv">${eur.format(now)}</b><p class="sub spn">${note}</p>
-    <div class="spc" role="img" aria-label="Gasto acumulado: ${eur.format(now)}. ${note}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="fil" d="${path(a)}L${X(upTo - 1).toFixed(1)} ${H}L0 ${H}Z"/>${hasPrev ? `<path class="prv" d="${path(b)}" vector-effect="non-scaling-stroke"/>` : ''}<path class="cur" d="${path(a)}" vector-effect="non-scaling-stroke"/></svg><i class="hl" hidden></i><i class="dot"></i></div>
-    <div class="spx"><span>1</span><span>${Math.round(days / 2)}</span><span>${days}</span></div>
-    <div class="leg spl"><span class="cu">${nm(m)}</span>${hasPrev ? `<span class="pr">${nm(pm)}</span>` : ''}</div>`;
-  const c = box.querySelector('.spc'), dot = c.querySelector('.dot'), hl = c.querySelector('.hl');
-  const put = i => { dot.style.left = i / (days - 1) * 100 + '%'; dot.style.top = Y(a[i]) / H * 100 + '%'; };
-  const reset = () => { put(upTo - 1); hl.hidden = true; box.querySelector('.spv').textContent = eur.format(now); box.querySelector('.spn').textContent = note; };
-  const move = e => {
-    const r = c.getBoundingClientRect(), i = Math.max(0, Math.min(upTo - 1, Math.round((e.clientX - r.left) / r.width * (days - 1))));
-    put(i); hl.hidden = false; hl.style.left = dot.style.left;
-    box.querySelector('.spv').textContent = eur.format(a[i]);
-    box.querySelector('.spn').textContent = 'Até dia ' + (i + 1) + (hasPrev ? ' · em ' + nm(pm) + ': ' + eur.format(prevAt(i)) : '');
-  };
-  reset(); c.onpointermove = c.onpointerdown = move; c.onpointerleave = c.onpointercancel = reset;
-}
+// Summary shows the four biggest categories until the user asks for all of them
+const TOP_CATS = 4; let allCats = false;
+$('#catAll').onclick = () => { allCats = !allCats; render(); };
 $('#qAdd').onclick = () => $('#addTx').click();
-$('#qFile').onclick = () => $('#bank').click();
-$('#qFind').onclick = () => { location.hash = 'movimentos'; setTimeout(() => $('#fQ').focus(), 60); };
 
 function render() {
   const m = rMonth, mt = S.tx.filter(x => x.date.startsWith(m));
@@ -231,10 +207,8 @@ function render() {
   $('#hMonth').textContent = (t => t[0].toUpperCase() + t.slice(1))(mName(m, true));
   $('#rPrev').disabled = m <= firstMonth(); $('#rNext').disabled = m >= curMonth();
   setBig($('#hBal'), (inc - exp - ivt < -0.004 ? '−' : '') + eur.format(Math.abs(inc - exp - ivt)));
-  $('#hNote').hidden = !ivt; $('#hNote').textContent = ivt ? 'Já desconta ' + eur.format(ivt) + ' que puseste em investimentos' : '';
+  $('#hIvtL').hidden = !ivt;
   $('#hInc').textContent = eur.format(inc); $('#hExp').textContent = eur.format(exp); $('#hIvt').textContent = eur.format(ivt);
-
-  drawSpend(m);
 
   // the last six months; when looking further back, the six months up to the chosen one
   const end = m < addMonths(curMonth(), -5) ? m : curMonth(), ms = [-5, -4, -3, -2, -1, 0].map(i => addMonths(end, i));
@@ -250,29 +224,27 @@ function render() {
 
   const cm = {}; for (const x of mt) if (tOf(x) === 'exp') { const k = x.cat || NOCAT; cm[k] = (cm[k] || 0) + +x.amount; }
   const rows = Object.keys(cm).map(c => ({ c, v: cm[c] })).sort((a, b) => b.v - a.v), ctot = rows.reduce((t, r) => t + r.v, 0);
-  const vmax = Math.max(1, ...rows.map(r => r.v));
-  // spending by category: bars or pie (choice stored on the device)
-  const cv = (() => { try { return localStorage.getItem('carteira.catV') || 'pie'; } catch (e) { return 'pie'; } })();
-  for (const bt of document.querySelectorAll('#catV button')) bt.setAttribute('aria-pressed', bt.dataset.v === cv);
   const pc = v => (v / ctot * 100).toLocaleString('pt-PT', { maximumFractionDigits: 0 }) + '%';
   if (!rows.length) $('#cats').innerHTML = emptyBox(m === curMonth() ? 'Sem despesas este mês.' : 'Sem despesas neste mês.', none);
   else {
     const days = m === curMonth() ? +today().slice(8) : lastDay(m), avg = eur.format(ctot / days) + '/dia';
-    $('#cats').innerHTML = (cv === 'pie' ? catRing(rows, ctot, e0.format(ctot), avg) : `<p class="sub cavg">Em média, <b>${avg}</b></p>`)
-      + rows.map(({ c, v }) => `<div class="crow3" style="--c:${c === NOCAT ? 'var(--warn)' : catColor(c)}" tabindex="0" data-cat="${esc(c)}" title="Ver os movimentos de ${esc(c)}">${catDot(c)}<span class="cn">${esc(c)}${cv === 'pie' ? '' : `<span class="cbar"><i style="width:${v / vmax * 100}%"></i></span>`}</span><span class="n">${eur.format(v)}<small>${pc(v)}</small></span></div>`).join('');
+    $('#cats').innerHTML = catRing(rows, ctot, e0.format(ctot), avg)
+      + (allCats ? rows : rows.slice(0, TOP_CATS)).map(({ c, v }) => `<div class="crow3" style="--c:${c === NOCAT ? 'var(--warn)' : catColor(c)}" tabindex="0" data-cat="${esc(c)}" title="Ver os movimentos de ${esc(c)}">${catDot(c)}<span class="cn">${esc(c)}</span><span class="n">${eur.format(v)}<small>${pc(v)}</small></span></div>`).join('');
   }
 
-  const last = (m === curMonth() ? [...S.tx] : mt).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  $('#last').innerHTML = nocatBar() + (last.length ? `<div class="itl">${last.map(x => txItem(x, true)).join('')}</div>` : emptyBox(m === curMonth() ? 'Ainda não há movimentos.' : 'Sem movimentos neste mês.'));
+  $('#catAll').hidden = rows.length <= TOP_CATS; $('#catAll').textContent = allCats ? 'Ver menos' : 'Ver todas'; $('#catAll').setAttribute('aria-expanded', allCats);
+
+  const last = (m === curMonth() ? [...S.tx] : mt).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  $('#last').innerHTML = (last.length ? `<div class="itl">${last.map(x => txItem(x, true)).join('')}</div>` : emptyBox(m === curMonth() ? 'Ainda não há movimentos.' : 'Sem movimentos neste mês.'));
 
   fillFilters();
   const fm = $('#fMonth').value, ft = $('#fType').value, fc = $('#fCat').value, q = $('#fQ').value.trim().toLowerCase();
   const fl = S.tx.filter(x => (!fm || x.date.startsWith(fm)) && (!ft || tOf(x) === ft) && (!fc || (fc === '__none' ? !x.cat : x.cat === fc)) && (!q || ((x.cat || '') + ' ' + (x.note || '')).toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
   const fi = sum(fl, 'inc'), fe = sum(fl, 'exp'), fv = sum(fl, 'inv');
-  $('#recCard').hidden = !S.rec.length;
+  $('#recCard').hidden = !S.rec.length; $('#recN').textContent = S.rec.length;
   $('#recList').innerHTML = [...S.rec].sort((a, b) => a.day - b.day).map(r => `<div class="rrow"><div>${esc(r.note || r.cat)}<div class="sub">${esc(r.cat)} · dia ${r.day}</div></div><span class="n ${r.type === 'inc' ? 'pos' : r.type === 'inv' ? '' : 'neg'}">${r.type === 'inc' ? '+' : '−'}${eur.format(r.amount)}</span><button data-stop="${esc(r.id)}">Parar</button></div>`).join('');
   let prevDay = ''; const byDay = {}; for (const x of fl) byDay[x.date] = (byDay[x.date] || 0) + (x.type === 'inc' ? 1 : -1) * x.amount;
-  $('#txList').innerHTML = (fc === '__none' ? '' : nocatBar()) + (fl.length ? `<div class="tots"><span>Receitas <b class="pos">+${eur.format(fi)}</b></span><span>Despesas <b class="neg">−${eur.format(fe)}</b></span>${fv ? `<span>Investido <b>${eur.format(fv)}</b></span>` : ''}<span>Saldo <b class="${fi - fe - fv < 0 ? 'neg' : ''}">${sgn(fi - fe - fv)}</b></span></div><div class="itl">${fl.map(x => {
+  $('#txList').innerHTML = (fc === '__none' ? '' : nocatBar()) + (fl.length ? `${ft || fc || q ? `<div class="tots"><span>${fl.length} ${fl.length === 1 ? 'movimento' : 'movimentos'}</span><b>${sgn(fi - fe - fv)}</b></div>` : ''}<div class="itl">${fl.map(x => {
     const t = Math.round(byDay[x.date] * 100) / 100, h = x.date !== prevDay ? `${prevDay ? '</div>' : ''}<div class="day dayt"><span>${esc(dayLabel(x.date))}</span><b class="${t > 0.004 ? 'pos' : t < -0.004 ? 'neg' : ''}">${sgn(t)}</b></div><div class="dgrp">` : ''; prevDay = x.date; return h + txItem(x);
   }).join('')}</div></div>` : emptyBox(fc === '__none' ? 'Todos os movimentos têm categoria. 👍' : 'Nenhum movimento neste filtro.', !S.tx.length));
 
@@ -309,11 +281,6 @@ function render() {
   // each holding: allocation-colour dot, name, value and weight, gain
   const colOf = k => (ae.find(x => x[0] === k) || [, , '#8b8b91'])[2];
   // allocation: thin bar or pie chart (choice stored on the device)
-  const iv = (() => { try { return localStorage.getItem('carteira.invV') || 'bar'; } catch (e) { return 'bar'; } })();
-  for (const bt of document.querySelectorAll('#invV button')) bt.setAttribute('aria-pressed', bt.dataset.v === iv);
-  $('#invV').hidden = !p.v;
-  $('#alloc').hidden = iv === 'pie'; $('#invList').hidden = iv === 'pie' && !!p.v; $('#invPie').hidden = iv !== 'pie' || !p.v;
-  if (iv === 'pie' && p.v) $('#invPie').innerHTML = pieHtml(ae.map(([k, v, col, x]) => ({ c: x.n && x.n !== k && k !== 'Outros' ? x.n : k, v, o: k === 'Outros', id: x.id, s: k !== 'Outros' && k !== x.n ? String(k).replace(/[.-](DE|AS|L|PA|MI|EUR|USD)$/i, '') : '' })), p.v, new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(p.v), 'na carteira', r => r.id ? `class="crowp" tabindex="0" data-inv="${esc(r.id)}" title="Abrir ${esc(r.c)}"` : '');
   $('#posN').textContent = inv.length ? inv.length + (inv.length === 1 ? ' ativo' : ' ativos') : '';
   $('#invList').innerHTML = inv.length ? `<div class="plist">${inv.map(h => {
     const v = h.qty * h.price, c = h.qty * h.avg, g = v - c, k = h.symbol || h.name;
@@ -516,7 +483,12 @@ function fillFilters() {
   $('#fCS').value = fc;
   $('#fCatIc').innerHTML = svgIc(fc ? (fc === '__none' ? IC_Q : ICONS[catIcKey(fc)][2]) : ICONS.tag[2]);
   $('#fCL').classList.toggle('on', !!fc);
+  // one button for both filters: it names what is active
+  const on = [ft && { exp: 'Despesas', inc: 'Receitas', inv: 'Investimentos' }[ft], fc && (fc === '__none' ? 'Sem categoria' : fc)].filter(Boolean);
+  $('#fBtn span').textContent = on.length ? on.at(-1) : 'Filtrar'; $('#fBtn').classList.toggle('on', !!on.length); $('#fClear').hidden = !on.length;
 }
+$('#fBtn').onclick = () => { const p = $('#fPanel'); p.hidden = !p.hidden; $('#fBtn').setAttribute('aria-expanded', !p.hidden); };
+$('#fClear').onclick = () => { $('#fType').value = $('#fCat').value = ''; $('#fPanel').hidden = true; $('#fBtn').setAttribute('aria-expanded', 'false'); render(); };
 $('#fMonth').addEventListener('change', () => { fMonthV = $('#fMonth').value; render(); });
 $('#fPrev').onclick = () => { const ms = monthList(), i = ms.indexOf(fMonthV); fMonthV = fMonthV ? ms[i + 1] || fMonthV : curMonth(); render(); };
 $('#fNext').onclick = () => { const ms = monthList(), i = ms.indexOf(fMonthV); if (i > 0) fMonthV = ms[i - 1]; render(); };
@@ -645,8 +617,6 @@ $('#bAdd').onclick = () => {
   $('#bQty').value = ''; $('#bPx').value = ''; $('#buyBox').open = false;
 };
 
-$('#catV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.catV', b.dataset.v); } catch (x) {} render(); };
-$('#invV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.invV', b.dataset.v); } catch (x) {} render(); };
 $('#distV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.distV', b.dataset.v); } catch (x) {} render(); };
 
 /* ---------- debts ---------- */
@@ -685,6 +655,8 @@ function debtChart(x, st, m) {
       ${st.left > 0 ? `<span class="dyl now" style="top:${(Y(st.left) / H * 100).toFixed(1)}%;left:${pct(Math.min(xNow, W - 90))}">falta ${eur0.format(st.left)}</span>` : ''}</div>
     <div class="dax"><span style="left:0">${monthText(x.start + '-01')}</span>${p ? `<span style="left:${pct(xNow)}" class="c">hoje</span><span style="right:0" class="e">${p.txt}</span>` : '<span style="right:0">hoje</span>'}</div></div>`;
 }
+const openDebts = new Set();
+document.addEventListener('toggle', e => { const id = e.target.dataset?.debtMore; if (id) openDebts[e.target.open ? 'add' : 'delete'](id); }, true);
 function drawDebts() {
   const L = [...S.debt].sort((a, b) => debtSt(b).left - debtSt(a).left);
   const tot = L.reduce((s, x) => s + debtSt(x).left, 0), all = L.reduce((s, x) => s + +x.total, 0), paid = all - tot;
@@ -695,10 +667,12 @@ function drawDebts() {
     const st = debtSt(x), last = st.ps.at(-1), y12 = st.ps.filter(p => p.d >= yAgo).reduce((s, p) => s + +p.v, 0), rate = y12 / 12;
     const eta = st.left <= 0 ? '<b class="pos">Paga ✓</b>' : rate > 0 ? (() => { const n = Math.ceil(st.left / rate), d = new Date(); d.setMonth(d.getMonth() + n); return `Ao ritmo do último ano (${eur0.format(rate)}/mês), acabas em <b>${MONTHS_LONG[d.getMonth()]} de ${d.getFullYear()}</b>.`; })() : 'Sem pagamentos no último ano.';
     return `<div class="card debt">
-      <div class="dh"><div><h3>${esc(x.name)}</h3><span class="sub">${x.to ? esc(x.to) + ' · ' : ''}desde ${monthText(x.start + '-01')}</span></div><div class="r"><button type="button" class="link" data-debt-ed="${esc(x.id)}">Editar</button><button type="button" class="pri sm" data-pay-add="${esc(x.id)}">+ Pagamento</button></div></div>
-      <div class="dnums"><div><span class="lbl">Falta pagar</span><b class="dleft">${eur.format(st.left)}</b></div><div><span class="lbl">Pago</span><b>${eur.format(st.paid)}</b></div><div><span class="lbl">Total</span><b>${eur.format(x.total)}</b></div></div>
+      <div class="dh"><div><h3>${esc(x.name)}</h3><span class="sub">${x.to ? esc(x.to) + ' · ' : ''}desde ${monthText(x.start + '-01')}</span></div><button type="button" class="sm" data-pay-add="${esc(x.id)}">+ Pagamento</button></div>
+      <div class="dnums"><div><span class="lbl">Falta pagar</span><b class="dleft">${eur.format(st.left)}</b></div></div>
       <div class="cbar"><i style="width:${st.p * 100}%" class="ok"></i></div>
-      <p class="sub deta">${Math.round(st.p * 100)}% pago${last ? ` · último pagamento: ${eur.format(last.v)} em ${monthText(last.d)}` : ''}. ${eta}</p>
+      <p class="sub dmin">${Math.round(st.p * 100)}% pago</p>
+      <details class="dmore" data-debt-more="${esc(x.id)}"${openDebts.has(x.id) ? ' open' : ''}><summary>Ver detalhes</summary>
+      <p class="sub deta">Pagaste ${eur.format(st.paid)} de ${eur.format(x.total)}${last ? ` · último pagamento: ${eur.format(last.v)} em ${monthText(last.d)}` : ''}. ${eta}</p>
       ${st.left > 0 ? (() => {
         const mine = Math.round(rate), cur = simVal(x.id, st.left);
         const opts = [...new Set([mine, 250, 500, 1000, 2000].filter(v => v > 0 && v < st.left))].sort((a, b) => a - b);
@@ -707,6 +681,7 @@ function drawDebts() {
       })() : ''}
       <div id="dch-${esc(x.id)}">${debtChart(x, st, simVal(x.id, st.left))}</div>
       <details class="dpays"><summary>${st.ps.length} ${st.ps.length === 1 ? 'pagamento' : 'pagamentos'}</summary><div class="itl">${st.ps.slice().reverse().map(p => `<div class="it" tabindex="0" data-pay="${esc(x.id)}|${esc(p.id)}"><span class="t"><b>${monthText(p.d)}</b><small>${new Date(p.d + 'T12:00').toLocaleDateString('pt-PT')}</small></span><span></span><span class="amt">${eur.format(p.v)}</span></div>`).join('')}</div></details>
+      <button type="button" class="dedit" data-debt-ed="${esc(x.id)}">Editar dívida</button></details>
     </div>`;
   }).join('');
 }
@@ -755,23 +730,11 @@ document.addEventListener('click', e => {
   i.value = v; i.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-/* category colours, shared by bars and pie: by value order; beyond 6, the 6th onwards is grey ("Outras") */
-const CATCOL = ['#5b8cff', '#a78bfa', '#f59e0b', '#2dd4bf', '#f472b6', '#a3e635'];
-const catCol = (i, n) => n > 6 && i >= 5 ? '#8b8b91' : CATCOL[i];
-
-/* shared category pie chart (up to 6 slices; the rest is grouped as "Outras") */
 // ring of the month's spending: every category in its own colour, total and daily average in the middle
 function catRing(rows, tot, top, bot) {
   const R = 52, C = 2 * Math.PI * R, gap = rows.length > 1 ? 2.5 : 0; let off = 0;
   return `<div class="cring"><svg viewBox="0 0 132 132" width="176" height="176" role="img" aria-label="Despesas por categoria"><g transform="rotate(-90 66 66)">${rows.map(r => { const len = r.v / (tot || 1) * C, s = `<circle cx="66" cy="66" r="${R}" fill="none" style="stroke:${r.c === NOCAT ? 'var(--warn)' : catColor(r.c)}" stroke-width="17" stroke-dasharray="${Math.max(0.8, len - gap)} ${C}" stroke-dashoffset="${-off}"><title>${esc(r.c)} · ${Math.round(r.v / (tot || 1) * 100)}%</title></circle>`; off += len; return s; }).join('')}</g><text x="66" y="66" text-anchor="middle" class="dn1 cpt">${top}</text><text x="66" y="80" text-anchor="middle" class="dn2">${bot}</text></svg></div>`;
 }
-function pieHtml(rows, tot, top, bot, attr) {
-  const COL = ['#5b8cff', '#a78bfa', '#f59e0b', '#2dd4bf', '#f472b6'];
-  const cr = rows.length > 6 ? [...rows.slice(0, 5), { c: 'Outras', v: rows.slice(5).reduce((t, r) => t + r.v, 0), o: true }] : rows;
-  const R = 52, C = 2 * Math.PI * R, gap = cr.length > 1 ? 3 : 0, col = (r, i) => r.o ? '#8b8b91' : CATCOL[i], pc = v => Math.round(v / (tot || 1) * 100) + '%'; let off = 0;
-  return `<div class="cpie"><svg viewBox="0 0 132 132" width="150" height="150" role="img" aria-label="Distribuição por categoria"><g transform="rotate(-90 66 66)">${cr.map((r, i) => { const len = r.v / (tot || 1) * C, seg = `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${col(r, i)}" stroke-width="12" stroke-dasharray="${Math.max(0.8, len - gap)} ${C}" stroke-dashoffset="${-off}"><title>${esc(r.c)} · ${pc(r.v)}</title></circle>`; off += len; return seg; }).join('')}</g><text x="66" y="65" text-anchor="middle" class="dn1 cpt">${top}</text><text x="66" y="80" text-anchor="middle" class="dn2">${bot}</text></svg><div class="cleg">${cr.map((r, i) => `<div ${r.o ? '' : attr(r)} style="--c:${col(r, i)}"><span class="ck">${r.s ? `<span class="lfull">${esc(r.c)}</span><span class="lsym">${esc(r.s)}</span>` : esc(r.c)}</span><span class="n">${eur.format(r.v)}<small>${pc(r.v)}</small></span></div>`).join('')}</div></div>`;
-}
-
 /* ---------- house build ---------- */
 let cFilt = '';
 function drawBuild() {
@@ -799,25 +762,22 @@ function drawBuild() {
   // by category and by supplier
   const group = key => { const g = {}; for (const x of all) { const k = key(x); g[k] = (g[k] || { v: 0, n: 0 }); g[k].v += +x.amount; g[k].n++; } return Object.entries(g).map(([c, o]) => ({ c, ...o })).sort((a, b) => b.v - a.v); };
   const bars = (rows, filt) => { const vmax = Math.max(1, ...rows.map(r => r.v)); return rows.length ? rows.map(({ c, v, n }) => `<div class="brw${filt ? ' cpick' : ''}${filt && cFilt === c ? ' on' : ''}" ${filt ? `data-cfilt="${esc(c)}" tabindex="0" title="Ver só ${esc(c)}"` : ''}><span class="bn">${esc(c)}<small class="sub cnt">${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)} <span class="sub">${Math.round(v / (tot || 1) * 100)}%</span></span><span class="trk"><i style="width:${v / vmax * 100}%"></i></span></div>`).join('') : '<div class="empty">Sem dados.</div>'; };
-  const tv = (() => { try { return localStorage.getItem('carteira.cTypV') || 'bar'; } catch (e) { return 'bar'; } })();
-  for (const bt of document.querySelectorAll('#cTypV button')) bt.setAttribute('aria-pressed', bt.dataset.v === tv);
   const trows = group(x => x.sub || 'Outros'), tmax = Math.max(1, ...trows.map(r => r.v)), tp = v => Math.round(v / (tot || 1) * 100) + '%';
   const tattr = c => `data-cfilt="${esc(c)}" tabindex="0" title="Ver só ${esc(c)}"`;
   if (!trows.length) $('#cTypes').innerHTML = '<div class="empty">Sem dados.</div>';
-  else if (tv === 'pie') $('#cTypes').innerHTML = pieHtml(trows.map(r => ({ c: r.c, v: r.v })), tot, e0c.format(tot), 'no total', r => `class="crowp${cFilt === r.c ? ' on' : ''}" ${tattr(r.c)}`);
-  else $('#cTypes').innerHTML = trows.map(({ c, v, n }, i) => `<div style="--c:${catCol(i, trows.length)}" class="crow2${cFilt === c ? ' on' : ''}" ${tattr(c)}><div class="ct"><span>${esc(c)}<small class="sub cnt">${n} ${n === 1 ? 'despesa' : 'despesas'}</small></span><span class="n">${eur.format(v)}<small>${tp(v)}</small></span></div><span class="cbar"><i style="width:${v / tmax * 100}%"></i></span></div>`).join('');
+  else $('#cTypes').innerHTML = trows.map(({ c, v, n }) => `<div style="--c:${catColor(c)}" class="crow3${cFilt === c ? ' on' : ''}" ${tattr(c)}>${catDot(c)}<span class="cn">${esc(c)}<small class="sub">${n} ${n === 1 ? 'despesa' : 'despesas'}</small><span class="cbar"><i style="width:${v / tmax * 100}%"></i></span></span><span class="n">${eur.format(v)}<small>${tp(v)}</small></span></div>`).join('');
   // list grouped by month, with a category filter
   const cats = [...new Set(all.map(x => x.sub || 'Outros'))].sort();
   if (cFilt && !cats.includes(cFilt)) cFilt = '';
   $('#cFilt').innerHTML = '<option value="">Todas as categorias</option>' + cats.map(c => `<option${c === cFilt ? ' selected' : ''}>${esc(c)}</option>`).join('');
-  $('#cFL').hidden = cats.length < 2; $('#cFL').classList.toggle('on', !!cFilt);
+  $('#cFL').hidden = !cFilt; // tapping a category filters the list; the picker then lets you change or clear it
+  $('#cFL').classList.toggle('on', !!cFilt);
   $('#cFIc').innerHTML = svgIc(cFilt ? ICONS[catIcKey(cFilt)][2] : ICONS.tag[2]);
   const list = cFilt ? all.filter(x => (x.sub || 'Outros') === cFilt) : all;
   const gm = []; for (const x of list) { const k = x.date.slice(0, 7); if (gm.at(-1)?.k !== k) gm.push({ k, xs: [] }); gm.at(-1).xs.push(x); }
   $('#cList').innerHTML = list.length ? gm.map(g => `<div class="cgm"><div class="cgh"><span>${monthText(g.k + '-01')}</span><b>${eur.format(g.xs.reduce((s, x) => s + +x.amount, 0))}</b></div><div class="itl">${g.xs.map(x => `<div class="it" tabindex="0" data-casa="${esc(x.id)}"><span class="ic col" style="--c:${catColor(x.sub || 'Outros')}">${svgIc(ICONS[catIcKey(x.sub || 'Outros')][2])}</span><span class="t"><b>${esc(x.note || x.sub || 'Despesa')}</b><small>${[x.forn, x.sub || 'Outros', new Date(x.date + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }), x.doc].filter(Boolean).map(esc).join(' · ')}</small></span><span class="amt neg">−${eur.format(x.amount)}</span></div>`).join('')}</div></div>`).join('')
     : '<div class="empty">Ainda não há despesas da obra. Carrega em <b>+ Despesa</b>.</div>';
 }
-$('#cTypV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.cTypV', b.dataset.v); } catch (x) {} drawBuild(); };
 $('#cFilt').onchange = e => { cFilt = e.target.value; drawBuild(); };
 document.addEventListener('click', e => { const r = e.target.closest('[data-cfilt]'); if (!r) return; cFilt = cFilt === r.dataset.cfilt ? '' : r.dataset.cfilt; drawBuild(); $('#cList').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 let edBuild = null;
@@ -1222,12 +1182,6 @@ async function bkFetch(quiet) {
   finally { bkPaint(); }
 }
 $('#bkSync').onclick = () => { bkRows = null; bkFetch(false); };
-// Summary shortcut: read the bank when it is linked; otherwise open the account menu, where it gets linked
-$('#qBank').onclick = async () => {
-  if (!bk?.linked || $('#bkSync').disabled) { $('#me').click(); return; }
-  const b = $('#qBank'); b.disabled = true; b.classList.add('busy'); bkRows = null;
-  try { await bkFetch(false); } finally { b.disabled = false; b.classList.remove('busy'); }
-};
 $('#bkLink').onclick = () => withPassword('Ligar o banco', 'Vais para a página do ActivoBank para autorizar o acesso aos movimentos (só leitura). Confirma a password da app.', 'Continuar', async pw => {
   const r = await sync.call('/api/banco/ligar', { method: 'POST', body: JSON.stringify({ password: pw }) });
   location.href = r.url;
