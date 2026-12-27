@@ -26,14 +26,13 @@ The interface is in European Portuguese.
 - Allocation pie chart; on small screens, tickers are shown instead of full names.
 
 ### Home build and debts
-- **Construção**: a dedicated area for a house build, with expenses by supplier and category, a category filter and an optional overall budget.
+- **Construção**: a dedicated ledger for a house build, separate from everyday movements, with expenses by supplier and category, a category filter and an optional overall budget.
 - **Debts**: balance, payment history and pace-to-payoff projections, with several visualisations.
 
 ### Accounts and privacy
 - Username and password login, with an optional "keep me signed in for 30 days".
-- Open sign-up. Every new account has its own fully isolated data.
-- Per-user roles. A limited role sees only selected sections, such as the home build and investments.
-- Change your password or delete your account from the account menu. A password change signs out every other session.
+- Single user. There is no sign-up, and the database itself refuses a second user.
+- Change your password from the account menu. A password change signs out every other session.
 - **Privacy mode**: the eye icon hides every amount on screen.
 - Light and dark themes.
 - JSON backup export and import.
@@ -68,7 +67,7 @@ The interface is in European Portuguese.
   - every database query is filtered by the account of the session user;
   - the client also sends its expected account, and a mismatch makes the device wipe its local copy.
 - **Abuse limits**:
-  - per-IP and global rate limits on login and sign-up, with growing lockouts;
+  - per-IP and global rate limits on login, with growing lockouts;
   - per-account caps on item count and storage size.
 - **Headers**:
   - a strict Content-Security-Policy that allows only the app's own scripts;
@@ -92,9 +91,11 @@ Create a `.dev.vars` file with local-only values:
 
 ```
 SESSION_SECRET=<any long random string>
+APP_USER=<your username>
+APP_PASSWORD=<your password>
 ```
 
-Then open the app and use **Create account** to sign up.
+Then open the app and sign in with those values. The first sign-in creates the only user, storing just a hash of the password.
 
 On Windows, if you get `SQLITE_CANTOPEN`, the folder path is too long. Add `-- --persist-to <short path>` to both `db:local` and `dev`.
 
@@ -108,6 +109,8 @@ npx wrangler d1 create <db-name>                 # put the database_id in wrangl
 npm run db:remote
 npx wrangler pages project create <project> --production-branch main
 npx wrangler pages secret put SESSION_SECRET --project-name <project>
+npx wrangler pages secret put APP_USER --project-name <project>
+npx wrangler pages secret put APP_PASSWORD --project-name <project>   # delete it after the first sign-in
 ```
 
 Optional secrets for bank sync: `EB_APP` and `EB_KEY`. Set them from a folder outside the project, so no key file ever sits in the repository.

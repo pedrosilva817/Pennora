@@ -32,7 +32,13 @@ const chg = (e, p, pill) => {
 // an asset's change today, from the day's % change
 const dayOf = h => typeof h.chg === 'number' && h.auto !== false ? { e: h.qty * h.price * (1 - 1 / (1 + h.chg)), p: h.chg } : null;
 const KIND = { ETF: 'ETF', MUTUALFUND: 'ETF', EQUITY: 'Ação', CRYPTOCURRENCY: 'Cripto', BOND: 'Obrigação' };
-const S = { tx: [], inv: [], rec: [], cfg: [], debt: [] };
+const S = { tx: [], obra: [], inv: [], rec: [], cfg: [], debt: [] };
+// The house-build ledger is separate from the everyday movements: its expenses never count in Summary or Movements.
+// Both are saved in the "tx" store; build expenses are the ones made on the build page (flag "obra", or a work type in older ones).
+const isBuild = x => !!x.obra || (x.type === 'exp' && x.cat === BUILD_CAT && !!x.sub);
+const setData = d => { for (const k of db.DATA) S[k] = d[k] || []; S.obra = S.tx.filter(isBuild); S.tx = S.tx.filter(x => !isBuild(x)); };
+const allTx = () => [...S.tx, ...S.obra];
+const storeOf = k => k === 'obra' ? 'tx' : k;
 const nextYm = ym => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
 const lastDay = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 
@@ -41,12 +47,12 @@ async function save(k, o) {
   const a = S[k], i = a.findIndex(x => x.id === o.id);
   i < 0 ? a.push(o) : a[i] = o;
   render();
-  try { await db.put(k, o); await sync.push({ op: 'put', store: k, id: o.id, data: o }); } catch (e) { toast('Não guardou: ' + e.message); }
+  try { await db.put(storeOf(k), o); await sync.push({ op: 'put', store: storeOf(k), id: o.id, data: o }); } catch (e) { toast('Não guardou: ' + e.message); }
 }
 async function remove(k, id) {
   S[k] = S[k].filter(x => x.id !== id);
   render();
-  try { await db.del(k, id); await sync.push({ op: 'del', store: k, id }); } catch (e) { toast('Não apagou: ' + e.message); }
+  try { await db.del(storeOf(k), id); await sync.push({ op: 'del', store: storeOf(k), id }); } catch (e) { toast('Não apagou: ' + e.message); }
 }
 
 /* ---------- quotes ---------- */
@@ -73,24 +79,15 @@ async function refreshPrices(manual) {
 }
 
 /* ---------- views ---------- */
-// session role: 'all' (everything) or 'casa' (only the build and investments; the server enforces the rest)
-let ROLE = (() => { try { return localStorage.getItem('carteira.role') || 'all'; } catch { return 'all'; } })();
-const VIEWS = () => ROLE === 'casa' ? ['casa', 'investimentos'] : ['resumo', 'movimentos', 'casa', 'investimentos', 'dividas'];
-function setRole(r) {
-  if (!r) return;
-  ROLE = r; try { localStorage.setItem('carteira.role', r); } catch {}
-  document.body.dataset.role = r; route();
-  $('#delaccX').textContent = r === 'all' ? 'Conta e dados, sem volta · pede password' : 'Só o teu acesso · pede password';
-}
+const VIEWS = ['resumo', 'movimentos', 'casa', 'investimentos', 'dividas'];
 function route() {
-  document.body.dataset.role = ROLE;
-  const v = VIEWS().includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS()[0];
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === v);
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;
 }
 addEventListener('hashchange', route); route();
-// the logo goes to the first screen (Summary, or the first one the account can access)
-document.getElementById('home').onclick = e => { e.preventDefault(); location.hash = VIEWS()[0]; scrollTo(0, 0); };
+// the logo goes to the first screen (Summary)
+document.getElementById('home').onclick = e => { e.preventDefault(); location.hash = VIEWS[0]; scrollTo(0, 0); };
 
 const tOf = x => isInv(x) ? 'inv' : x.type;
 const sum = (a, t) => a.filter(x => tOf(x) === t).reduce((s, x) => s + +x.amount, 0);
@@ -418,7 +415,7 @@ $('#sq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDe
 let undo = null, tt;
 function toast(msg, u) { undo = u || null; $('#tMsg').textContent = msg; $('#tUndo').hidden = !u; $('#toast').style.display = 'flex'; clearTimeout(tt); tt = setTimeout(() => $('#toast').style.display = 'none', 6000); }
 $('#tUndo').onclick = () => { undo?.(); $('#toast').style.display = 'none'; };
-$('#delTx').onclick = () => { const x = edTx; remove('tx', x.id); $('#dTx').close(); toast('Movimento apagado.', () => save('tx', x)); };
+$('#delTx').onclick = () => { const x = edTx; if (x.src === 'banco') skipBank([x.id]); remove('tx', x.id); $('#dTx').close(); toast('Movimento apagado.', () => save('tx', x)); };
 $('#delInv').onclick = () => { const h = edInv; if (!h) return; const n = (h.buys || []).length + (h.sells || []).length + (h.divs || []).length; if (!confirm('Apagar ' + (h.name || h.symbol) + (h.symbol && h.name ? ' (' + h.symbol + ')' : '') + '?' + (n ? ' As ' + n + ' transações registadas também são apagadas.' : ''))) return; remove('inv', h.id); $('#dInv').close(); toast((h.symbol || h.name) + ' apagado.', () => save('inv', h)); };
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 $('#addTx').onclick = () => openTx(null); $('#addInv').onclick = () => openInv(null);
@@ -701,10 +698,9 @@ function pieHtml(rows, tot, top, bot, attr) {
 }
 
 /* ---------- house build ---------- */
-const isBuild = x => x.type === 'exp' && x.cat === BUILD_CAT;
 let cFilt = '';
 function drawBuild() {
-  const all = S.tx.filter(isBuild).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+  const all = [...S.obra].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
   const tot = all.reduce((s, x) => s + +x.amount, 0), ym = today().slice(0, 7);
   const monthRows = all.filter(x => x.date.startsWith(ym)), monthSpent = monthRows.reduce((s, x) => s + +x.amount, 0);
   const first = all.at(-1)?.date.slice(0, 7);
@@ -761,12 +757,12 @@ function openBuild(x) {
 $('#addCasa').onclick = () => openBuild(null);
 $('#fCasa').addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.elements;
-  save('tx', { ...(edBuild || {}), id: edBuild?.id || uid(), type: 'exp', cat: BUILD_CAT, sub: f.sub.value, amount: +f.amount.value, date: f.date.value, note: f.note.value.trim(), forn: f.forn.value.trim(), at: edBuild?.at || Date.now() });
+  save('obra', { ...(edBuild || {}), id: edBuild?.id || uid(), obra: true, type: 'exp', cat: BUILD_CAT, sub: f.sub.value, amount: +f.amount.value, date: f.date.value, note: f.note.value.trim(), forn: f.forn.value.trim(), at: edBuild?.at || Date.now() });
   $('#dCasa').close();
 });
-$('#delCasa').onclick = () => { if (!edBuild || !confirm('Apagar esta despesa da obra?')) return; remove('tx', edBuild.id); $('#dCasa').close(); };
+$('#delCasa').onclick = () => { if (!edBuild || !confirm('Apagar esta despesa da obra?')) return; remove('obra', edBuild.id); $('#dCasa').close(); };
 document.addEventListener('click', e => {
-  const r = e.target.closest('[data-casa]'); if (r) return openBuild(S.tx.find(x => x.id === r.dataset.casa));
+  const r = e.target.closest('[data-casa]'); if (r) return openBuild(S.obra.find(x => x.id === r.dataset.casa));
   if (e.target.id === 'cBudE') {
     const cur = +(S.cfg.find(c => c.id === 'casa')?.budget) || '';
     const v = prompt('Orçamento total da obra (€). Deixa vazio para tirar.', cur);
@@ -1001,7 +997,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
 
 /* ---------- backup ---------- */
 $('#exp').onclick = () => {
-  const blob = new Blob([JSON.stringify({ app: 'carteira', v: 1, at: new Date().toISOString(), tx: S.tx, inv: S.inv, rec: S.rec, cfg: S.cfg, debt: S.debt }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'carteira', v: 1, at: new Date().toISOString(), tx: allTx(), inv: S.inv, rec: S.rec, cfg: S.cfg, debt: S.debt }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `pennora-${today()}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -1017,7 +1013,7 @@ function withPassword(title, text, label, action) {
 }
 async function importData(d) {
   if (!Array.isArray(d?.tx) || !Array.isArray(d?.inv)) throw new Error('não é uma cópia da Pennora');
-  withPassword('Repor cópia', `Os dados atuais são substituídos por ${d.tx.length} movimentos e ${d.inv.length} ativos, em todos os dispositivos.`, 'Repor', async pw => {
+  withPassword('Repor cópia', `Os dados atuais são substituídos por ${d.tx.filter(x => !isBuild(x)).length} movimentos, ${d.tx.filter(isBuild).length} despesas da obra e ${d.inv.length} ativos, em todos os dispositivos.`, 'Repor', async pw => {
     await sync.replace({ tx: d.tx, inv: d.inv, rec: d.rec || [], cfg: d.cfg || [], debt: d.debt || [] }, pw);
     toast('Cópia reposta.');
   });
@@ -1034,31 +1030,37 @@ $('#bank').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try { reviewBank(await bank.readStatement(file)); } catch (err) { toast('Não consegui ler o extrato: ' + err.message); }
 };
-// shows the review dialog (statement or bank link); returns how many new movements there are
-function reviewBank(rows, { quiet = false, title = 'Importar extrato' } = {}) {
+// bank movements the user deleted or left out: the bank keeps returning them, so they must not come back
+const bankSkip = () => S.cfg.find(c => c.id === 'bankskip')?.ids || [];
+const skipBank = ids => ids.length ? save('cfg', { id: 'bankskip', ids: [...new Set([...bankSkip(), ...ids])].slice(-1000) }) : null;
+const txRules = () => S.cfg.find(c => c.id === 'rules')?.list || [];
+// shows the review dialog (statement or bank link); returns the new movements. quiet: only returns them
+function reviewBank(rows, { quiet = false, fromBank = false, title = 'Importar extrato' } = {}) {
   {
     // learn from what is already categorised (including earlier imports)
     const learned = new Map();
-    for (const x of [...S.tx].sort((a, b) => a.at - b.at)) if (x.bank && x.cat) learned.set(bank.learnKey(x.bank), { type: tOf(x), cat: x.cat });
-    const have = new Set(S.tx.map(x => x.id)), seen = {};
+    // (movements covered by one of the user's rules teach nothing: the rule only holds for that amount or date)
+    const rules = txRules(), ruled = x => bank.ruleFor({ desc: x.bank, date: x.date, amount: tOf(x) === 'inc' ? x.amount : -x.amount }, rules);
+    for (const x of [...S.tx].sort((a, b) => a.at - b.at)) if (x.bank && x.cat && !ruled(x)) learned.set(bank.learnKey(x.bank), { type: tOf(x), cat: x.cat });
+    const have = new Set(S.tx.map(x => x.id)), skip = new Set(bankSkip()), seen = {};
     for (const t in extraCats) extraCats[t] = [];
     bankList = rows.map(r => {
       const k = r.date + '|' + r.amount + '|' + r.desc; seen[k] = (seen[k] || 0) + 1;
       const id = r.ref ? 'eb-' + r.date.replace(/-/g, '') + '-' + bank.bankId({ date: r.date, amount: 0, desc: r.ref }, 0).split('-').pop() : bank.bankId(r, seen[k]);
       // from the bank: if a movement with the same date and amount already exists, assume it is the same one
-      const same = r.ref && S.tx.some(x => x.date === r.date && Math.abs(x.amount - Math.abs(r.amount)) < 0.005 && (r.amount > 0) === (x.type === 'inc'));
-      return { ...r, id, dup: have.has(id) || same, ...bank.categorize(r, learned) };
+      const same = fromBank && S.tx.some(x => x.date === r.date && Math.abs(x.amount - Math.abs(r.amount)) < 0.005 && (r.amount > 0) === (x.type === 'inc'));
+      return { ...r, id, fromBank, dup: have.has(id) || same || (fromBank && skip.has(id)), ...bank.categorize(r, learned, rules) };
     }).sort((a, b) => b.date.localeCompare(a.date));
     const fresh = bankList.filter(r => !r.dup);
     const dups = bankList.length - fresh.length, unk = fresh.filter(r => !r.cat).length;
-    if (!fresh.length) { if (!quiet) toast(bankList.length ? `Nada de novo: os ${bankList.length} movimentos já estão na app.` : 'Sem movimentos novos.'); return 0; }
-    if (quiet) return fresh.length;
+    if (!fresh.length) { if (!quiet) toast(bankList.length ? `Nada de novo: os ${bankList.length} movimentos já estão na app.` : 'Sem movimentos novos.'); return fresh; }
+    if (quiet) return fresh;
     $('#dBank h2').textContent = title;
     $('#bankInfo').textContent = `${fresh.length} movimentos novos${dups ? `, ${dups} já existiam e ficam de fora` : ''}.${unk ? ` ⚠ ${unk} com categoria por preencher: escolhe agora ou mais tarde.` : ''} Confirma o tipo e a categoria; a app lembra-se das tuas correções.`;
     $('#bankRows').innerHTML = fresh.map(r => `<div class="brow${r.cat ? '' : ' nocat'}" data-id="${esc(r.id)}"><input type="checkbox" checked aria-label="Importar"><span class="bd">${esc(dShort(r.date))}</span><span class="bt" title="${esc(r.desc)}">${esc(bank.niceDesc(r.desc))}</span><span class="ba ${r.amount > 0 ? 'pos' : r.type === 'inv' ? 'inv' : ''}">${r.amount > 0 ? '+' : '−'}${eur.format(Math.abs(r.amount))}</span><select class="bty" aria-label="Tipo">${typeOpts(r.type)}</select><select class="bca" aria-label="Categoria" data-icons="cat">${catOptions(r.type, r.cat)}</select></div>`).join('');
     $('#bankAll').checked = true; bankGoTxt();
     $('#dBank').showModal();
-    return fresh.length;
+    return fresh;
   }
 }
 const bankGoTxt = () => { const n = document.querySelectorAll('#bankRows .brow > input[type=checkbox]:checked').length; $('#bankGo').textContent = n ? `Importar ${n}` : 'Importar'; $('#bankGo').disabled = !n; };
@@ -1089,23 +1091,28 @@ $('#bankRows').addEventListener('change', e => {
   bankGoTxt();
 });
 $('#bankAll').onchange = e => { for (const c of document.querySelectorAll('#bankRows .brow > input[type=checkbox]')) c.checked = e.target.checked; bankGoTxt(); };
+async function importTx(out) {
+  for (const t of out) { S.tx.push(t); await db.put('tx', t); await db.queue({ op: 'put', store: 'tx', id: t.id, data: t }); }
+  render();
+  const n = out.length, bankOut = out.filter(t => t.src === 'banco').map(t => t.id);
+  toast((n === 1 ? '1 movimento importado.' : n + ' movimentos importados.') + (out.some(t => !t.cat) ? ' Os que estão por categorizar ficam assinalados.' : ''), async () => { await skipBank(bankOut); for (const t of out) await remove('tx', t.id); });
+  await sync.flush(); sync.flush();
+}
 $('#fBank').addEventListener('submit', async e => {
   e.preventDefault();
-  const by = new Map(bankList.map(r => [r.id, r])), out = [];
+  const by = new Map(bankList.map(r => [r.id, r])), out = [], left = [];
   for (const row of document.querySelectorAll('#bankRows .brow')) {
-    if (!row.querySelector('input[type=checkbox]').checked) continue;
     const r = by.get(row.dataset.id);
-    out.push({ id: r.id, type: row.querySelector('.bty').value, amount: Math.abs(r.amount), date: r.date, cat: row.querySelector('.bca').value === '__new' ? '' : row.querySelector('.bca').value, note: bank.niceDesc(r.desc), bank: r.desc, ...(r.ref ? { src: 'banco' } : {}), at: Date.now() });
+    if (!row.querySelector('input[type=checkbox]').checked) { if (r.fromBank) left.push(r.id); continue; }
+    out.push({ id: r.id, type: row.querySelector('.bty').value, amount: Math.abs(r.amount), date: r.date, cat: row.querySelector('.bca').value === '__new' ? '' : row.querySelector('.bca').value, note: bank.niceDesc(r.desc), bank: r.desc, ...(r.fromBank ? { src: 'banco' } : {}), at: Date.now() });
   }
   $('#dBank').close();
   if (out.some(t => t.src === 'banco')) { bkRows = null; bkPaint(); }
   try {
     for (const t in extraCats) if (extraCats[t].some(c => out.some(x => x.cat === c))) setMyCats(t, catsFor(t));
     for (const t in extraCats) extraCats[t] = [];
-    for (const t of out) { S.tx.push(t); await db.put('tx', t); await db.queue({ op: 'put', store: 'tx', id: t.id, data: t }); }
-    render();
-    toast(`${out.length} movimentos importados.${out.some(t => !t.cat) ? ' Os que estão por categorizar ficam assinalados.' : ''}`, async () => { for (const t of out) await remove('tx', t.id); });
-    await sync.flush(); sync.flush();
+    await skipBank(left);
+    await importTx(out);
   } catch (err) { toast('Não importou: ' + err.message); }
 });
 
@@ -1113,9 +1120,9 @@ $('#fBank').addEventListener('submit', async e => {
 let bk = null, bkRows = null;
 const bkDays = d => Math.ceil((Date.parse(d) - Date.now()) / 864e5);
 function bkPaint() {
-  const box = $('#bkBox'); box.hidden = !bk?.ready || ROLE !== 'all'; if (box.hidden) return;
+  const box = $('#bkBox'); box.hidden = !bk?.ready; if (box.hidden) return;
   const left = bk.validUntil ? bkDays(bk.validUntil) : null, exp = left !== null && left <= 0;
-  $('#bkSt').innerHTML = !bk.linked ? 'Liga o ActivoBank para trazer os movimentos sem descarregar extratos. Só leitura: a app não consegue fazer pagamentos.'
+  $('#bkSt').innerHTML = !bk.linked ? 'Liga o ActivoBank para trazer os movimentos sem descarregar extratos. Só leitura: a app não consegue mexer no dinheiro.'
     : `<b>${esc(bk.bank)}</b> · ${bk.accounts.map(a => esc(a.iban || a.name)).join(', ')}${bk.lastSync ? ' · lido ' + esc(new Date(bk.lastSync).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}`
       + (exp ? ' · <span class="neg">autorização expirada</span>' : left !== null && left <= 14 ? ` · <span class="neg">a autorização expira em ${left} dia${left === 1 ? '' : 's'}</span>` : '');
   $('#bkLink').textContent = !bk.linked ? 'Ligar banco' : 'Renovar autorização';
@@ -1130,7 +1137,12 @@ async function bkFetch(quiet) {
   const b = $('#bkSync'); b.disabled = true; if (!quiet) b.textContent = 'A ler o banco…';
   try {
     const r = await sync.call('/api/banco/movimentos', { method: 'POST', body: '{}' });
-    if (bk) bk.lastSync = r.lastSync; bkRows = reviewBank(r.rows, { quiet, title: 'Movimentos do banco' }) || null;
+    if (bk) bk.lastSync = r.lastSync; const fresh = reviewBank(r.rows, { quiet, fromBank: true, title: 'Movimentos do banco' });
+    // the first import is always reviewed by the user; from then on new movements come in on their own
+    if (quiet && fresh.length && S.tx.some(x => x.src === 'banco')) {
+      bkRows = null;
+      await importTx(fresh.map(r => ({ id: r.id, type: r.type, amount: Math.abs(r.amount), date: r.date, cat: r.cat || '', note: bank.niceDesc(r.desc), bank: r.desc, src: 'banco', at: Date.now() })));
+    } else bkRows = fresh.length || null;
   } catch (err) { if (!quiet) toast('Banco: ' + err.message); await bkLoad(); }
   finally { bkPaint(); }
 }
@@ -1167,7 +1179,7 @@ document.addEventListener('click', e => {
 });
 
 $('#wipe').onclick = () => {
-  const prev = { tx: S.tx, inv: S.inv, rec: S.rec, cfg: S.cfg, debt: S.debt };
+  const prev = { tx: allTx(), inv: S.inv, rec: S.rec, cfg: S.cfg, debt: S.debt };
   withPassword('Apagar todos os dados', `Apaga ${S.tx.length} movimentos, ${S.inv.length} ativos, as categorias, a obra e as dívidas, em todos os aparelhos. A conta continua, vazia. Escreve a tua password para confirmar.`, 'Apagar dados', async pw => {
     await sync.replace({}, pw);
     toast('Tudo apagado.', () => sync.replace(prev).catch(e => toast('Não repôs: ' + e.message)));
@@ -1200,30 +1212,17 @@ const syncTxt = s => {
 };
 sync.on({
   auth: () => { if (!$('#dLogin').open) { $('#loginErr').textContent = ''; try { $('#lu').value ||= localStorage.getItem('carteira.user') || ''; } catch {} $('#dLogin').showModal(); } booted(); },
-  change: d => { setRole(d.role); if (d.username) { $('#who').textContent = d.username; $('#meAv').textContent = $('#meI').textContent = d.username[0].toUpperCase(); $('#me').classList.add('has'); } for (const k of db.DATA) S[k] = d[k] || []; render(); },
+  change: d => { if (d.username) { $('#who').textContent = d.username; $('#meAv').textContent = $('#meI').textContent = d.username[0].toUpperCase(); $('#me').classList.add('has'); } setData(d); render(); },
   // the device holds another account's data: forget it and ask to sign in
   otherAccount: async () => { await sync.forget(); location.reload(); },
   status: s => { $('#syncSt').textContent = syncTxt(s); $('#me').classList.toggle('err', !!s.error); },
 });
 $('#dLogin').addEventListener('cancel', e => e.preventDefault());
-// sign in / sign up (same page)
-let signup = false;
-function lgMode(on) {
-  signup = on; $('#loginErr').textContent = '';
-  $('#lgT').textContent = on ? 'Criar conta' : 'Entrar';
-  $('#lgGo').textContent = on ? 'Criar conta' : 'Entrar';
-  $('#lgQ').textContent = on ? 'Já tens conta?' : 'Ainda não tens conta?';
-  $('#lgMode').textContent = on ? 'Entrar' : 'Criar conta';
-  $('#pwcL').hidden = $('#lgHint').hidden = !on; $('#pwc').required = on;
-  $('#pw').autocomplete = on ? 'new-password' : 'current-password'; $('#pw').minLength = on ? 10 : 0;
-  $('#lu').focus();
-}
-$('#lgMode').onclick = () => lgMode(!signup);
+// sign in
 $('#fLogin').addEventListener('submit', async e => {
   e.preventDefault(); const b = e.target.querySelector('button.pri'); $('#loginErr').textContent = '';
-  if (signup && $('#pw').value !== $('#pwc').value) { $('#loginErr').textContent = 'As passwords não são iguais.'; return; }
   b.disabled = true;
-  try { const j = await sync.login($('#pw').value, $('#lu').value, $('#lkeep').checked, signup ? '/api/registo' : '/api/login'); $('#pwc').value = ''; if (signup) { lgMode(false); toast('Conta criada. Bem-vindo à Pennora!'); } try { localStorage.setItem('carteira.user', $('#lu').value.trim()); } catch {} setRole(j.role || 'all'); $('#pw').value = ''; $('#dLogin').close(); await refreshAll(); }
+  try { await sync.login($('#pw').value, $('#lu').value, $('#lkeep').checked); try { localStorage.setItem('carteira.user', $('#lu').value.trim()); } catch {} $('#pw').value = ''; $('#dLogin').close(); await refreshAll(); }
   catch (err) { $('#loginErr').textContent = err instanceof sync.AuthError ? 'Utilizador ou password errados.' : err.message; }
   finally { b.disabled = false; }
 });
@@ -1232,7 +1231,7 @@ $('#me').onclick = () => { themeText(); $('#dMe').showModal(); };
 $('#tema2').onclick = e => { e.stopPropagation(); $('#tema').click(); themeText(); };
 // picking a menu option closes the menu (confirmation dialogs open on top)
 for (const el of document.querySelectorAll('#dMe .mrow:not(#tema2)')) el.addEventListener('click', () => setTimeout(() => $('#dMe').close(), 0));
-/* ---------- account: change password, delete ---------- */
+/* ---------- account: change password ---------- */
 $('#chpw').onclick = () => { for (const i of ['#ac0', '#ac1', '#ac2']) $(i).value = ''; $('#acErr').textContent = ''; $('#dAcc').showModal(); $('#ac0').focus(); };
 $('#fAcc').addEventListener('submit', async e => {
   e.preventDefault(); $('#acErr').textContent = '';
@@ -1242,23 +1241,20 @@ $('#fAcc').addEventListener('submit', async e => {
   catch (err) { $('#acErr').textContent = err.message; }
   finally { b.disabled = false; for (const i of ['#ac0', '#ac1', '#ac2']) $(i).value = ''; }
 });
-$('#delacc').onclick = () => withPassword('Apagar conta', ROLE === 'all' ? 'Apaga a conta e todos os dados (movimentos, investimentos, obra e dívidas) em todos os aparelhos, incluindo as contas que os partilham. Não há volta atrás. Escreve a tua password para confirmar.' : 'Apaga o teu acesso. Os dados partilhados continuam. Escreve a tua password para confirmar.', 'Apagar conta', async pw => {
-  await sync.call('/api/conta', { method: 'DELETE', body: JSON.stringify({ password: pw }) });
-  await sync.forget(); location.reload();
-});
 $('#logout').onclick = async () => {
   if (!confirm('Terminar a sessão? A cópia local deste dispositivo é apagada; os dados continuam no servidor.')) return;
   const all = confirm('Terminar também a sessão em todos os outros aparelhos onde entraste com esta password?\n\nOK = todos os aparelhos · Cancelar = só este');
-  await sync.logout(all); try { localStorage.removeItem('carteira.role'); } catch {} location.reload();
+  await sync.logout(all); location.reload();
 };
 
 let recDone = false;
 let bkDone = false;
 async function refreshAll() {
   await sync.pull(); booted();
+  if ($('#dLogin').open) return; // no session yet: everything below runs right after signing in
   loadHist();
   if (!recDone) { recDone = true; await runRecurring(); }
-  if (!bkDone && ROLE === 'all') { bkDone = true; bkReturn().then(() => bkAuto()); }
+  if (!bkDone) { bkDone = true; bkReturn().then(() => bkAuto()); }
   refreshPrices(false);
 }
 
@@ -1266,7 +1262,7 @@ async function refreshAll() {
 function booted() { delete document.documentElement.dataset.boot; }
 setTimeout(booted, 3000); // offline: show the local copy anyway
 (async () => {
-  try { [S.tx, S.inv, S.rec, S.cfg, S.debt] = await Promise.all(db.DATA.map(db.all)); }
+  try { const rows = await Promise.all(db.DATA.map(db.all)); setData(Object.fromEntries(db.DATA.map((k, i) => [k, rows[i]]))); }
   catch (e) { toast('Não consegui abrir os dados locais: ' + e.message); }
   render();
   await refreshAll();

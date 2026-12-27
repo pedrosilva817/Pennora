@@ -220,12 +220,9 @@
   <p class="sub lsub">As tuas contas, a obra e os investimentos, num só sítio.</p>
   <label>Utilizador<input id="lu" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
   <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
-  <label id="pwcL" hidden>Repetir password<input id="pwc" type="password" autocomplete="new-password"></label>
-  <p class="sub lhint" id="lgHint" hidden>Pelo menos 10 caracteres. A tua conta começa vazia e os dados só são visíveis para ti.</p>
   <label class="chk"><input type="checkbox" id="lkeep" checked> Manter sessão iniciada 30 dias</label>
   <p class="sub neg" id="loginErr" style="margin:0"></p>
   <div class="acts"><button class="pri" id="lgGo">Entrar</button></div>
-  <p class="lswitch"><span id="lgQ">Ainda não tens conta?</span> <button type="button" class="link" id="lgMode">Criar conta</button></p>
   <p class="sub lfoot">Ligação protegida. Ao fim de 5 tentativas erradas, o acesso fica bloqueado durante 15 minutos.</p>
 </form></dialog>
 
@@ -254,11 +251,11 @@
 
 <dialog id="dMe"><div class="mewrap">
   <h2 class="mehead"><span class="av" id="meAv" aria-hidden="true"></span><span><span id="who">A tua conta</span><small id="syncSt">A sincronizar…</small></span></h2>
-  <div class="mgrp onlyall"><h3>Banco</h3>
+  <div class="mgrp"><h3>Banco</h3>
     <div id="bkBox" class="bkbox" hidden><p class="sub" id="bkSt"></p><div class="r"><button type="button" id="bkSync" hidden>Sincronizar banco</button><button type="button" id="bkLink">Ligar banco</button><button type="button" id="bkOff" class="ghost" hidden>Desligar</button></div></div>
     <label for="bank" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span><b>Importar extrato</b><small>Lê os movimentos de um PDF, CSV ou Excel</small></span></label><input type="file" id="bank" accept=".pdf,.csv,.txt,.xls,.xlsx,.htm,.html,application/pdf" hidden>
   </div>
-  <div class="mgrp onlyall"><h3>Cópia de segurança</h3>
+  <div class="mgrp"><h3>Cópia de segurança</h3>
     <button type="button" id="exp" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/></svg><span><b>Exportar cópia</b><small>Descarrega um ficheiro com todos os dados</small></span></button>
     <label for="imp" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span><b>Repor cópia</b><small>Substitui os dados atuais · pede password</small></span></label><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
@@ -270,17 +267,16 @@
     <button type="button" id="tema2" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span><b id="tema2T">Modo diurno</b><small>Muda entre claro e escuro</small></span></button>
   </div>
   <div class="mgrp mdanger"><h3>Zona perigosa</h3>
-    <button type="button" id="wipe" class="mrow onlyall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span><b>Apagar todos os dados</b><small>A conta fica, mas vazia · pede password</small></span></button>
-    <button type="button" id="delacc" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 12-5M16 16l5 5M21 16l-5 5"/></svg><span><b>Apagar conta</b><small id="delaccX">Conta e dados, sem volta · pede password</small></span></button>
+    <button type="button" id="wipe" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span><b>Apagar todos os dados</b><small>A conta fica, mas vazia · pede password</small></span></button>
   </div>
 </div></dialog>
 
 <dialog id="dAcc"><form id="fAcc">
   <h2>Mudar password</h2>
   <label>Password atual<input id="ac0" type="password" autocomplete="current-password" required></label>
-  <label>Password nova<input id="ac1" type="password" autocomplete="new-password" minlength="10" required></label>
-  <label>Repetir a nova<input id="ac2" type="password" autocomplete="new-password" minlength="10" required></label>
-  <p class="sub" style="margin:0">Pelo menos 10 caracteres. As sessões abertas noutros aparelhos terminam.</p>
+  <label>Password nova<input id="ac1" type="password" autocomplete="new-password" minlength="12" required></label>
+  <label>Repetir a nova<input id="ac2" type="password" autocomplete="new-password" minlength="12" required></label>
+  <p class="sub" style="margin:0">Pelo menos 12 caracteres. O melhor são 4 ou 5 palavras sem relação entre si. As sessões abertas noutros aparelhos terminam.</p>
   <p class="sub neg" id="acErr" style="margin:0"></p>
   <div class="acts"><button type="button" data-close>Cancelar</button><button class="pri">Mudar</button></div>
 </form></dialog>

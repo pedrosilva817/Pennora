@@ -1,12 +1,17 @@
-// Every /api/* route requires a session, except login and sign-up.
+// Every /api/* route requires a session, except login. There is no sign-up: the app has a single user.
 // ctx.data.user / acct / role always come from the session, never from the request.
 // If the client states which account its local data belongs to (X-Carteira-Conta) and it is not this one, refuse:
 // this stops one account's data from being sent to another account on the same device.
 import { verify, json } from '../../lib/auth.js';
 
 export async function onRequest(ctx) {
+  // changes are only accepted from the app's own pages (on top of the SameSite=Strict cookie)
+  if (ctx.request.method !== 'GET') {
+    const from = ctx.request.headers.get('Origin');
+    if ((from && from !== new URL(ctx.request.url).origin) || ctx.request.headers.get('Sec-Fetch-Site') === 'cross-site') return json({ error: 'pedido recusado' }, 403);
+  }
   const path = new URL(ctx.request.url).pathname;
-  if (path === '/api/login' || path === '/api/registo') return ctx.next();
+  if (path === '/api/login') return ctx.next();
   if (!ctx.env.SESSION_SECRET) return json({ error: 'O servidor não está configurado (SESSION_SECRET).' }, 500);
   const user = await verify(ctx.request, ctx.env);
   if (!user) return json({ error: 'auth' }, 401);

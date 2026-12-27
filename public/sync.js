@@ -110,16 +110,16 @@ export async function replace(data, password) {
 }
 
 // Login handles the response itself, to show the server's message (attempts left, lockout).
-// Signs in (or signs up, with path '/api/registo'). If the account differs from the one this device's data belongs to,
+// Signs in. If the account differs from the one this device's data belongs to,
 // the local copy and queue are wiped before syncing: one account's data never leaks into another.
-export async function login(password, username = '', keep = false, path = '/api/login') {
+export async function login(password, username = '', keep = false) {
   let r;
-  try { r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, username, keep }) }); }
+  try { r = await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, username, keep }) }); }
   catch { throw new Error('sem ligação'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'o servidor respondeu ' + r.status);
   const prev = myUid();
-  if ((prev && prev !== j.uid) || (!prev && path === '/api/registo')) await forget();
+  if (prev && prev !== j.uid) await forget();
   localStorage.setItem('carteira.uid', j.uid);
   return j;
 }

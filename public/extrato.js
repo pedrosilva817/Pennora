@@ -141,23 +141,57 @@ export function parseStatement(rows) {
 }
 
 /* ---------- automatic categories ---------- */
+// Shops and services: checked first and never on transfers (a person's name can look like a brand).
+// Order matters: "Zara Home" before "Zara", "Uber Eats" before "Uber", "NOS Cinemas" before "NOS".
+const SHOPS = [
+  ['Alimentação', /uber ?\*? ?eats|bolt ?food|glovo|too ?good ?to ?go/],
+  ['Lazer', /cinema|cineplace|ticketline|bol\.pt|\bbilhete|teatro|\bmuseu|bowling|karting|\bpadel/],
+  ['Casa', /zara ?home|h ?& ?m ?home|gato ?preto|conforama|jysk|\bjom\b|\bhoma\b|espaco ?casa|maxmat|bricomarche|leroy|ikea|worten|radio ?popular|media ?markt|pcdiga|globaldata/],
+  ['Roupa', /\bzara\b|stradivarius|bershka|pull ?(&|and|e)? ?bear|massimo ?dutti|oysho|lefties|primark|\bh ?& ?m\b|\bc ?& ?a\b|\bmango\b|springfield|cortefiel|women.?secret|calzedonia|intimissimi|tezenis|parfois|kiabi|zippy|\bsfera\b|scalpers|tiffosi|salsa ?(jeans|store)|lanidor|quebramar|decenio|sacoor|uniqlo|zalando|shein|\basos\b|about ?you|vinted|foot ?locker|jd ?sports|snipes|courir|seaside|\bnike\b|adidas|\bpuma\b|new ?balance|timberland|levi.?s\b|tommy ?hilfiger|calvin ?klein|lacoste|\bguess\b|desigual|sapatari|calcado|vestuario|\broupas?\b|boutique/],
+  ['Cuidados pessoais', /cabeleir|barbear|barber|perfum|sephora|douglas|primor\b|kiko ?milano|rituals|estetica|manicure|\bnails?\b/],
+  ['Animais', /veterinari|\bvet\b|tiendanimal|kiwoko|zooplus|\bpet ?(shop|store|outlet)/],
+  ['Telecomunicações', /\bmeo\b|\bnos\b|vodafone|\bdigi\b|nowo|\buzo\b|\bwoo\b|lycamobile/],
+  ['Outros', /^imposto|^comissao|custo de servico|^anuidade|manutencao (de )?conta/],
+];
 const RULES = [
   ['inv', 'Investimentos', /trade ?republic|degiro|\bxtb\b|interactive brokers|\bibkr\b|lightyear|freedom ?24|bison|binance|coinbase|kraken|bitpanda|etoro|scalable|\bppr\b|aforro|\bigcp\b|tesouro|fundo|corretora|invest/],
   ['inc', 'Salário', /vencimento|salario|ordenado|remuneracao|processamento sal/],
-  ['exp', 'Transportes', /est servico|energy|combust|galp|\bbp\b|repsol|prio|cepsa|\bmoove|via ?verde|bxval|oebb|comboio|ryanair|easyjet|brisa|\buber\b|\bbolt\b|cp comboios|\bcp\b|metro|carris|navegante|\bstcp\b|parque|estaciona|emel|fertagus|portagem|uber/],
-  ['exp', 'Alimentação', /continente|pingo doce|lidl|aldi|auchan|intermarche|mercadona|minipreco|el corte ingles super|supermerc|superm|mercearia|talho|padaria|pastelaria|glovo|uber ?eats|bolt food|restaura|billa|spar\b|mcdonald|burger king|\bkfc\b|telepizza|cafe|starbucks|h3\b|vitaminas/],
-  ['exp', 'Casa', /renda|condominio|\bedp\b|endesa|goldenergy|iberdrola|galp energia|epal|aguas|smas|meo\b|\bnos\b|vodafone|digi\b|nowo|ikea|leroy|aki\b|worten|seguro|fidelidade|real vida|prestacao|credito habit/],
+  ['exp', 'Transportes', /est servico|energy|combust|galp|\bbp\b|repsol|prio|cepsa|\bmoove|via ?verde|bxval|oebb|comboio|ryanair|easyjet|brisa|\buber\b|\bbolt\b|cp comboios|\bcp\b|metro|carris|navegante|\bstcp\b|parque|estaciona|emel|fertagus|portagem|renfe|flixbus|rede expressos|transdev|freenow|cabify|\btaxi|easypark|telpark|\bshell\b|norauto|euromaster|feu vert|inspecao auto|oficina/],
+  ['exp', 'Alimentação', /continente|pingo doce|lidl|aldi|auchan|intermarche|mercadona|minipreco|el corte ingles super|supermerc|superm|mercearia|talho|padaria|pastelaria|glovo|uber ?eats|bolt food|restaura|billa|spar\b|mcdonald|burger king|\bkfc\b|telepizza|cafe|starbucks|h3\b|vitaminas|burger|hamburg|pizz|sushi|kebab|churrasq|marisq|cervejaria|taberna|\btasca|gelat|confeit|padeir|pao quente|snack|\bbar\b|cantina|taco bell|subway|five guys|domino.?s|froiz|meu super|amanhecer|apolonia/],
+  ['exp', 'Casa', /renda|condominio|\bedp\b|endesa|goldenergy|iberdrola|galp energia|epal|aguas|smas|\baki\b|seguro|fidelidade|real vida|prestacao|credito habit/],
   ['exp', 'Subscrições', /netflix|spotify|disney|hbo|\bmax\b|prime video|amazon prime|apple\.com|icloud|google|youtube|chatgpt|openai|anthropic|claude|microsoft|xbox|playstation|steam|ginasio|fitness|solinca|holmes place|basic.?fit/],
-  ['exp', 'Saúde', /farmacia|cuf\b|luz saude|lusiadas|hospital|clinica|dentista|wells|optica|multiopticas|medico/],
+  ['exp', 'Saúde', /farmacia|cuf\b|luz saude|lusiadas|hospital|clinica|dentista|wells|optica|multiopticas|medico|fisioterap|laboratorio|analises clinicas|psicolog/],
   ['exp', 'Educação', /escola|colegio|universidade|faculdade|propina|livraria|bertrand|fnac|wook/],
   ['exp', 'Levantamentos', /^lev (atm|num)\b|levantamento/],
-  ['exp', 'Lazer', /cinema|nos cinemas|ticketline|bol\.pt|booking|airbnb|\btap\b|hotel|viagem|zara|primark|h&m|decathlon|sport zone|amazon|aliexpress|shein/],
+  ['exp', 'Lazer', /booking|airbnb|\btap\b|hotel|viagem|decathlon|sport zone|amazon|aliexpress|\btemu\b|\bfever\b/],
 ];
 
+// money moved between people or accounts; card payments made through MB WAY ("COMPRA ... MBWAY") are purchases
+const isTransfer = desc => { const d = norm(desc); return !/^compra\b/.test(d) && /\b(trf|transf|transferencia|mb ?way)\b/.test(d); };
+
+// The user's own rules, kept with their data (cfg document "rules"), never in the code:
+// {names: ['First Last'], cat, dir: 'in' | 'out', below: amount, edge: days, any: true}
+// - names: every word must appear in the description (banks show full names, with middle names)
+// - they only apply to transfers, unless any is true (card payments, direct debits...)
+// - below: only amounts under this value; edge: only within the first or last N days of the month
+export function ruleFor(row, rules = []) {
+  const words = new Set(norm(row.desc).split(/[^a-z0-9]+/)), transfer = isTransfer(row.desc);
+  const [y, m, d] = row.date.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const r = rules.find(r => r.cat && (r.any || transfer)
+    && (!r.dir || (r.dir === 'in') === (row.amount > 0))
+    && (!r.below || Math.abs(row.amount) < r.below)
+    && (!r.edge || d <= r.edge || d > last - r.edge)
+    && (r.names || []).some(n => { const w = norm(n).split(/\s+/).filter(Boolean); return w.length && w.every(x => words.has(x)); }));
+  return r ? { type: row.amount > 0 ? 'inc' : 'exp', cat: r.cat } : null;
+}
+
 // learned: map of normalised description → {type, cat}, built from existing movements
-export function categorize(row, learned) {
+export function categorize(row, learned, rules) {
+  const own = ruleFor(row, rules); if (own) return own;
   const d = norm(row.desc).replace(/\d{2,}/g, '').replace(/\s+/g, ' ').trim();
   if (learned.has(d)) return learned.get(d);
+  const shop = !isTransfer(row.desc) && SHOPS.find(([, re]) => re.test(d));
+  if (shop) return row.amount > 0 ? { type: 'inc', cat: '' } : { type: 'exp', cat: shop[0] };
   for (const [type, cat, re] of RULES) {
     if (!re.test(d)) continue;
     if (type === 'inv' && row.amount > 0) continue; // money coming in from a broker is not "investing"

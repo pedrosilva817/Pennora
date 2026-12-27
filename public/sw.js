@@ -1,6 +1,6 @@
 // Service worker: the app opens offline (with the last saved prices).
 // App files: network first, cache on failure. /api/: always network.
-const CACHE = 'carteira-v108';
+const CACHE = 'carteira-v114';
 const SHELL = ['/', '/index.html', '/app.css', '/app.js', '/db.js', '/sync.js', '/extrato.js', '/evo.js', '/theme.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(e.request)
       .then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+        if (res.ok && !url.search) { // never cache addresses with parameters (the bank's return code comes in one)
+          const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
         return res;
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('/index.html')))
