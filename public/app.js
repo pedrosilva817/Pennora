@@ -244,7 +244,7 @@ function render() {
   $('#recCard').hidden = !S.rec.length; $('#recN').textContent = S.rec.length;
   $('#recList').innerHTML = [...S.rec].sort((a, b) => a.day - b.day).map(r => `<div class="rrow"><div>${esc(r.note || r.cat)}<div class="sub">${esc(r.cat)} · dia ${r.day}</div></div><span class="n ${r.type === 'inc' ? 'pos' : r.type === 'inv' ? '' : 'neg'}">${r.type === 'inc' ? '+' : '−'}${eur.format(r.amount)}</span><button data-stop="${esc(r.id)}">Parar</button></div>`).join('');
   let prevDay = ''; const byDay = {}; for (const x of fl) byDay[x.date] = (byDay[x.date] || 0) + (x.type === 'inc' ? 1 : -1) * x.amount;
-  $('#txList').innerHTML = (fc === '__none' ? '' : nocatBar()) + (fl.length ? `${ft || fc || q ? `<div class="tots"><span>${fl.length} ${fl.length === 1 ? 'movimento' : 'movimentos'}</span><b>${sgn(fi - fe - fv)}</b></div>` : ''}<div class="itl">${fl.map(x => {
+  $('#txList').innerHTML = (ft || fc || q ? '' : nocatBar()) + (fl.length ? `${ft || fc || q ? `<div class="tots"><span>${fl.length} ${fl.length === 1 ? 'movimento' : 'movimentos'}</span><b>${sgn(fi - fe - fv)}</b></div>` : ''}<div class="itl">${fl.map(x => {
     const t = Math.round(byDay[x.date] * 100) / 100, h = x.date !== prevDay ? `${prevDay ? '</div>' : ''}<div class="day dayt"><span>${esc(dayLabel(x.date))}</span><b class="${t > 0.004 ? 'pos' : t < -0.004 ? 'neg' : ''}">${sgn(t)}</b></div><div class="dgrp">` : ''; prevDay = x.date; return h + txItem(x);
   }).join('')}</div></div>` : emptyBox(fc === '__none' ? 'Todos os movimentos têm categoria. 👍' : 'Nenhum movimento neste filtro.', !S.tx.length));
 
@@ -483,11 +483,15 @@ function fillFilters() {
   $('#fCS').value = fc;
   $('#fCatIc').innerHTML = svgIc(fc ? (fc === '__none' ? IC_Q : ICONS[catIcKey(fc)][2]) : ICONS.tag[2]);
   $('#fCL').classList.toggle('on', !!fc);
-  // one button for both filters: it names what is active
+  // what is active shows as a chip under the bar; tapping it clears the filters
   const on = [ft && { exp: 'Despesas', inc: 'Receitas', inv: 'Investimentos' }[ft], fc && (fc === '__none' ? 'Sem categoria' : fc)].filter(Boolean);
-  $('#fBtn span').textContent = on.length ? on.at(-1) : 'Filtrar'; $('#fBtn').classList.toggle('on', !!on.length); $('#fClear').hidden = !on.length;
+  $('#fBtn').classList.toggle('on', !!on.length); $('#fClear').hidden = !on.length; $('#fClear span').textContent = on.join(' · '); $('#fClear').setAttribute('aria-label', 'Limpar filtro: ' + on.join(', '));
+  for (const b of document.querySelectorAll('#fTypes button')) b.setAttribute('aria-pressed', b.dataset.t === ft);
 }
 $('#fBtn').onclick = () => { const p = $('#fPanel'); p.hidden = !p.hidden; $('#fBtn').setAttribute('aria-expanded', !p.hidden); };
+$('#fTypes').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; $('#fTS').value = b.dataset.t; $('#fTS').dispatchEvent(new Event('change')); };
+// search opens on tap; closing it clears the text, so the list is never filtered by something out of sight
+$('#sBtn').onclick = () => { const open = $('#sBox').hidden; $('#sBox').hidden = !open; $('#sBtn').setAttribute('aria-expanded', open); $('#sBtn').classList.toggle('on', open); if (open) $('#fQ').focus(); else if ($('#fQ').value) { $('#fQ').value = ''; render(); } };
 $('#fClear').onclick = () => { $('#fType').value = $('#fCat').value = ''; $('#fPanel').hidden = true; $('#fBtn').setAttribute('aria-expanded', 'false'); render(); };
 $('#fMonth').addEventListener('change', () => { fMonthV = $('#fMonth').value; render(); });
 $('#fPrev').onclick = () => { const ms = monthList(), i = ms.indexOf(fMonthV); fMonthV = fMonthV ? ms[i + 1] || fMonthV : curMonth(); render(); };

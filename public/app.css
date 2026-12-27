@@ -1314,12 +1314,23 @@ button.more{background:none;min-height:32px;padding:0}
 .fold h3{margin:20px 0 0;font-size:14.5px}
 .fold>.leg{margin:0}.fold .hfigs{padding:4px 0 12px}
 .fold>summary:focus-visible,.dmore>summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-/* movements: one row with month, search and filter */
-#fBtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;background:var(--veil);white-space:nowrap}
-#fBtn span{max-width:11em;overflow:hidden;text-overflow:ellipsis}
-#fBtn.on{background:var(--ink);color:var(--bg)}
-.fpanel{display:flex;align-items:center;gap:8px;margin:-8px 0 18px}.fpanel[hidden]{display:none}
-#fClear{padding:0 12px;min-height:44px}
+/* movements: month on the left, search and filter as icons on the right */
+#v-movimentos .mvf{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+#v-movimentos .mstep{background:none;height:40px;padding:0;margin:0 auto 0 -10px;gap:0;justify-content:flex-start}
+#v-movimentos .mstep select{flex:none;width:auto;min-width:0;padding:0 2px;font-size:17px;font-weight:700;letter-spacing:-.02em}
+#v-movimentos .mstep button{width:34px;height:38px}
+.mvf .ico{flex:none;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:999px;background:var(--veil)}
+.mvf .ico.on{background:var(--ink);color:var(--bg)}
+#sBox{margin:0 0 12px}#sBox[hidden]{display:none}
+#sBox .fsrch{width:100%;margin:0}
+.fpanel{display:grid;gap:12px;margin:0 0 12px;padding:14px;border-radius:20px;background:var(--card)}.fpanel[hidden]{display:none}
+.fpanel #fTL{display:none}
+.fpanel .fcat{background:var(--soft)!important;height:42px}.fpanel .fcat.on{box-shadow:none}
+.fpanel .fcat select{flex:1;max-width:none;font-size:14px}
+.ftypes{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;border-radius:999px;background:var(--soft)}
+.ftypes button{min-height:36px;padding:0 4px;background:none;color:var(--mut);font-size:13px}
+.ftypes button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#fClear{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;margin-bottom:8px;background:var(--veil);font-size:13px}#fClear[hidden]{display:none}
 /* assets: switch between investments and debts */
 .psw{display:flex;width:fit-content;margin:0 auto 18px;padding:4px;gap:2px;border-radius:999px;background:var(--veil)}
 .psw a{padding:8px 20px;border-radius:999px;font-size:14.5px;font-weight:600;color:color-mix(in srgb,var(--ink) 75%,transparent);text-decoration:none}
@@ -1338,11 +1349,6 @@ button.more{background:none;min-height:32px;padding:0}
 @media(max-width:600px){
   .hadd{display:inline-flex;align-items:center}
   .fold>summary{margin:-18px -16px;padding:18px 16px}
-  .mvf{grid-template-columns:minmax(0,1fr) auto}
-  .mvf .fsrch{grid-column:1;width:auto}
-  #fBtn span{max-width:7em}
-  .fpanel{display:grid;grid-template-columns:1fr 1fr;margin-top:-10px}.fpanel[hidden]{display:none}
-  #fClear{grid-column:1/-1}
   .tabs a{font-size:11.5px}
 }
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -1363,3 +1369,114 @@ button.more{background:none;min-height:32px;padding:0}
   #refresh{width:100%;min-height:44px}
 }
 @media(max-width:350px){.psw a{padding:8px 9px;font-size:13px}#addInv,#addDebt{padding-inline:11px;font-size:13px}.hline{gap:0 16px}}
+/* type scale: one step smaller everywhere */
+body{font-size:15px}
+.hnum,.ihero .hnum,#dHero .big{font-size:clamp(38px,5vw,52px)!important;font-weight:700;letter-spacing:-.04em}
+#dHero .big{line-height:1.2}
+.bar2 h2{font-size:22px;font-weight:700;letter-spacing:-.025em}
+.card h2,.rmon .ch2 h2,.ipos h2,.fold>summary h2{font-size:15px;font-weight:600}
+.debt h3{font-size:15.5px;font-weight:600}
+.hx .lbl,.ihero>.lbl,#dHero .lbl{font-size:13.5px}
+.hx .rstep .rtit{font-size:14px;min-width:9em}.hx .rstep button{width:34px;height:34px;min-height:34px}
+.hline>span:not([hidden]){font-size:12.5px}.hline b{font-size:14.5px;font-weight:600}
+button,.btn,button.pri,.hadd{font-size:14px}
+.hadd{min-height:44px;padding:0 22px}
+.more{font-size:13.5px}
+.it .ic{width:38px;height:38px}.it .ic svg{width:17px;height:17px}
+.cdot{width:34px;height:34px}.cdot svg{width:16px;height:16px}
+.it .t b,.crow3 .cn{font-size:14.5px;font-weight:500}
+.it .t small{font-size:12.5px}
+.it .amt,.crow3 .n{font-size:14.5px;font-weight:600}
+.day.dayt{font-size:12.5px}
+.prow .pn b,.prow .pv b{font-size:14.5px}.pav{width:38px;height:38px;font-size:12.5px}
+.debt .dnums .dleft{font-size:22px;font-weight:600}
+.hfigs b{font-size:14.5px}
+:is(.evsum,.asum) :is(.chg.pill,.sub){font-size:13.5px}
+.psw a{font-size:13.5px;padding:7px 14px}
+button.nocat{font-size:13px}
+@media(max-width:600px){.tabs a{font-size:11px}input,select,textarea{font-size:16px}#v-movimentos .mstep select{font-size:17px}}
+#v-movimentos .mstep{background:none!important}
+@media(min-width:601px){.fpanel{width:min(440px,100%);margin-left:auto}#sBox .fsrch{width:min(440px,100%);margin-left:auto}}
+@media(max-width:350px){body[data-view=movimentos] header h1 .home{font-size:0;gap:0}.ftypes button{font-size:12px;padding:0 2px}}
+
+/* ============ iOS-like finish: system greys, one blue accent, hairlines, translucent bars ============ */
+:root{
+  --page:light-dark(#f2f2f7,#000000);
+  --card:light-dark(#ffffff,#1c1c1e);
+  --soft:light-dark(#efeff4,#2c2c2e);
+  --ink:light-dark(#000000,#ffffff);
+  --mut:light-dark(#6c6c72,#98989f);
+  --line:light-dark(rgb(60 60 67/.16),rgb(84 84 88/.5));
+  --veil:light-dark(rgb(118 118 128/.13),rgb(118 118 128/.28));
+  --blue:light-dark(#0066cc,#4da3ff);
+  --fill:#0071e3;
+  --up:light-dark(#1f8a3d,#30d158);
+  --down:light-dark(#d70015,#ff453a);
+  --thumb:light-dark(#ffffff,#636366);
+}
+body,h1,h2,h3,.big,.figs b,.tabs a,button,input,select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+/* the section colour is only a hint now */
+body{outline-color:var(--page)}
+body::before{height:300px;background:linear-gradient(color-mix(in srgb,var(--top) 38%,var(--page)),var(--page))}
+header.scr,.tabs{backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+header.scr{background:color-mix(in srgb,var(--page) 74%,transparent)}
+header h1{font-weight:600}
+
+/* buttons: blue for the main one, blue text for the rest */
+button.pri,dialog .acts .pri{background:var(--fill);color:#fff}
+button.pri:hover{background:color-mix(in srgb,var(--fill) 88%,#000)}
+.hx button.link,.hx .link,.more,button.more{color:var(--blue)}
+.debt .dh button{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+header button.ico:not([aria-pressed=true]){color:var(--blue)}
+header button.ico[aria-pressed=true],.mvf .ico.on{background:var(--fill);color:#fff}
+.mvf .ico,.mstep button,.hx .rstep button,#fClear{color:var(--blue)}
+button:active{opacity:.6}
+
+/* segmented controls with a raised thumb */
+.psw,.ftypes,.seg{padding:2px;border-radius:10px;background:var(--veil)}
+.psw a,.ftypes button,.seg span{border-radius:8px;color:var(--ink);font-weight:500}
+.psw a[aria-current],.ftypes button[aria-pressed=true],.seg input:checked+span{background:var(--thumb);color:var(--ink);font-weight:600;box-shadow:0 3px 8px rgb(0 0 0/.12),0 1px 1px rgb(0 0 0/.05)}
+.rng.per button[aria-pressed=true]{background:var(--veil)!important;color:var(--ink)!important;border-radius:9px!important}
+
+/* grouped lists: rounded-square icons and hairlines that start at the text */
+.card,.rmon,.ipos,.ievo,.dgrp,.fpanel,#txList .empty{border-radius:16px}
+.fold>summary{border-radius:16px}
+.card,.rmon,.ipos,.ievo{padding:16px}
+.fold>summary{margin:-16px;padding:16px}
+.dgrp{padding:2px 16px}
+.it .ic,.it .ic.col,.cdot{width:34px;height:34px;border-radius:9px}
+.it,.crow3{position:relative;border-radius:0}
+.it{padding:11px 0}.crow3{padding:10px 0}
+.it+.it::before,.crow3+.crow3::before{content:"";position:absolute;top:0;left:46px;right:0;height:.5px;min-height:.5px;background:var(--line)}
+.dpays .it+.it::before,.dmore .it+.it::before{left:0}
+@media(hover:hover){.it:hover,.crow3:hover{background:none;box-shadow:none;opacity:.75}}
+.day.dayt,.day.dayt:first-child{font-weight:500;padding:0 16px 7px}
+.dayt b{font-weight:500}
+#txList .tots{padding:0 16px 4px}
+.it .t b,.crow3 .cn,.prow .pn b{font-weight:500}
+.it .amt,.crow3 .n{font-weight:500}
+.prow+.prow::before{border-top-width:.5px;left:62px}
+.pav{border-radius:10px}
+button.nocat{border-radius:12px}
+.hnum,.ihero .hnum,#dHero .big{font-weight:600;letter-spacing:-.035em}
+.bar2 h2{font-weight:700}
+
+/* fields and sheets */
+input,select,.fpanel .fcat,.fsrch input{border-radius:10px!important}
+#v-movimentos .fsrch input{height:38px;min-height:38px}
+.dsim,.bkbox{border-radius:12px}
+dialog{border-radius:20px}
+dialog .dx{background:var(--veil)!important;color:var(--mut);width:32px;min-height:32px}
+dialog .acts button:not(.pri):not(.del){color:var(--blue)}
+dialog .acts button{border-radius:12px}
+.ddmenu,[data-tema=dark] .ddmenu{border-radius:14px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px)}
+dialog#dLogin .pri{border-radius:12px;background:var(--fill);color:#fff}
+
+@media(min-width:601px){.tabs a[aria-current]{color:var(--ink)}}
+@media(max-width:600px){
+  .tabs{background:color-mix(in srgb,var(--page) 76%,transparent);border-top:.5px solid var(--line)}
+  .tabs a[aria-current]{color:var(--blue)}
+  dialog:not(.wide){border-radius:16px 16px 0 0}
+  .fold>summary{margin:-16px;padding:16px}
+}
+body{outline-color:color-mix(in srgb,var(--top) 38%,var(--page))}

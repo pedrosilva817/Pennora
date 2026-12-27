@@ -48,18 +48,20 @@
 </section>
 
 <section id="v-movimentos" class="band" hidden><div class="wrap">
-  <h2 class="mvtit">Movimentos</h2>
+  <h2 class="vh">Movimentos</h2>
   <div class="mvf">
     <div class="mstep"><button type="button" id="fPrev" aria-label="Mês anterior" title="Mês anterior"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><select id="fMonth" aria-label="Mês"></select><button type="button" id="fNext" aria-label="Mês seguinte" title="Mês seguinte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-    <label class="fsrch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="fQ" placeholder="Procurar" aria-label="Procurar movimentos"></label>
-    <button type="button" id="fBtn" aria-expanded="false" aria-controls="fPanel"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filtrar</span></button>
+    <button type="button" id="sBtn" class="ico" aria-label="Procurar" title="Procurar" aria-expanded="false" aria-controls="sBox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    <button type="button" id="fBtn" class="ico" aria-label="Filtrar" title="Filtrar" aria-expanded="false" aria-controls="fPanel"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
   </div>
+  <div id="sBox" hidden><label class="fsrch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="fQ" placeholder="Procurar" aria-label="Procurar movimentos"></label></div>
   <div class="fpanel" id="fPanel" hidden>
+    <div class="ftypes" id="fTypes" role="group" aria-label="Tipo"><button type="button" data-t="">Tudo</button><button type="button" data-t="exp">Despesas</button><button type="button" data-t="inc">Receitas</button><button type="button" data-t="inv">Investido</button></div>
     <input type="hidden" id="fType" value=""><input type="hidden" id="fCat" value="">
     <label class="fcat" id="fTL"><span id="fTIc" aria-hidden="true"></span><select id="fTS" aria-label="Tipo"><option value="">Tudo</option><option value="exp" data-ic="compras">Despesas</option><option value="inc" data-ic="salario">Receitas</option><option value="inv" data-ic="invest">Investimentos</option></select></label>
     <label class="fcat" id="fCL"><span id="fCatIc" aria-hidden="true"></span><select id="fCS" aria-label="Categoria" data-icons="cat"></select></label>
-    <button type="button" class="link" id="fClear">Limpar</button>
   </div>
+  <button type="button" id="fClear" hidden><span></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div><div id="txList"></div></div>
   <details class="card fold" id="recCard" hidden><summary><h2>Recorrentes <small class="sub" id="recN"></small></h2><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><p class="sub">Lançados automaticamente todos os meses.</p><div id="recList"></div></details>
 </div></section>
