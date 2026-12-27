@@ -1170,3 +1170,12 @@ html[data-boot] body>:not(dialog){visibility:hidden}
 }
 /* medium screens: tabs take the space between the logo and the buttons, so they never overlap */
 @media(min-width:1001px) and (max-width:1240px){header{grid-template-columns:auto minmax(0,1fr) auto}.tabs a{padding:8px}}
+/* Summary: the figures come first, across the page; the six-month chart closes the section */
+.rhero>.wrap{grid-template-columns:minmax(0,1fr)}
+@media (min-width:561px){
+  .rstep{justify-content:flex-start;gap:14px;margin-bottom:16px}.rstep .rtit{min-width:9.5em}
+  .rfigs{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+  .rfigs>*,.rfigs>.rbal{display:block;padding:0;border:0!important}
+  .rfigs b,.rfigs>.rbal b{display:block;font-size:22px}
+  .rfigs>.rbal .lbl{color:var(--mut);font-weight:400}
+}
