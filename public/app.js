@@ -84,8 +84,17 @@ function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === v);
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;
+  document.body.dataset.view = v; paintTop();
 }
-addEventListener('hashchange', route); route();
+// each section has its own colour at the top; the phone's status bar follows it until the page scrolls
+function paintTop() {
+  const down = scrollY > 12, cs = getComputedStyle(document.body);
+  $('header').classList.toggle('scr', down);
+  document.querySelector('meta[name=theme-color]').content = down ? cs.getPropertyValue('caret-color') : cs.outlineColor;
+}
+addEventListener('scroll', paintTop, { passive: true });
+new MutationObserver(paintTop).observe(document.documentElement, { attributeFilter: ['data-tema'] });
+addEventListener('hashchange', () => { route(); scrollTo(0, 0); }); route();
 // the logo goes to the first screen (Summary)
 document.getElementById('home').onclick = e => { e.preventDefault(); location.hash = VIEWS[0]; scrollTo(0, 0); };
 
@@ -94,6 +103,8 @@ const sum = (a, t) => a.filter(x => tOf(x) === t).reduce((s, x) => s + +x.amount
 // an asset's realised gain: sales (proceeds − cost of what was sold) and dividends
 const soldG = h => evo.sellsOf(h).reduce((s, x) => s + x.v - x.cb, 0), divG = h => evo.divsOf(h).reduce((s, x) => s + x.v, 0);
 const port = () => { let v = 0, c = 0, de = 0, db = 0, rs = 0, rd = 0, cs = 0; for (const h of S.inv) { const val = h.qty * h.price, d = dayOf(h); v += val; c += h.qty * h.avg; rs += soldG(h); rd += divG(h); cs += evo.sellsOf(h).reduce((s, x) => s + x.cb, 0); if (d) { de += d.e; db += val - d.e; } } return { v, c, g: v - c, de, dp: db ? de / db : null, hasDay: db > 0, rs, rd, r: rs + rd, cs }; };
+// headline amount: the cents are smaller than the euros
+const setBig = (el, t) => { const i = t.lastIndexOf(','); el.textContent = i < 0 ? t : t.slice(0, i); if (i >= 0) { const s = document.createElement('small'); s.textContent = t.slice(i); el.append(s); } };
 const emptyBox = (msg, btn) => `<div class="empty">${msg}${btn ? '<br><button data-sample>Carregar dados de exemplo</button>' : ''}</div>`;
 const dayLabel = d => {
   if (d === today()) return 'Hoje';
@@ -185,14 +196,45 @@ const addMonths = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new
 $('#rPrev').onclick = () => { if (rMonth > firstMonth()) { rMonth = addMonths(rMonth, -1); render(); } };
 $('#rNext').onclick = () => { if (rMonth < curMonth()) { rMonth = addMonths(rMonth, 1); render(); } };
 
+// spending added up day by day, against the month before (dashed)
+const cumBy = ym => { const n = lastDay(ym), a = Array(n).fill(0); for (const x of S.tx) if (tOf(x) === 'exp' && x.date.startsWith(ym)) a[+x.date.slice(8) - 1] += +x.amount; for (let i = 1; i < n; i++) a[i] += a[i - 1]; return a; };
+function drawSpend(m) {
+  const box = $('#spend'), pm = addMonths(m, -1), full = cumBy(m), upTo = m === curMonth() ? +today().slice(8) : full.length, a = full.slice(0, upTo), b = cumBy(pm);
+  const now = a.at(-1), hasPrev = b.at(-1) > 0, top = Math.max(now, hasPrev ? b.at(-1) : 0), days = Math.max(full.length, b.length);
+  if (!top) { box.innerHTML = emptyBox('Sem despesas para mostrar.'); return; }
+  const W = 600, H = 180, X = i => i / (days - 1) * W, Y = v => H - 6 - v / top * (H - 16), nm = k => MONTHS_LONG[+k.slice(5, 7) - 1];
+  const path = s => s.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+  const prevAt = i => b[Math.min(i, b.length - 1)], diff = now - prevAt(upTo - 1);
+  const note = !hasPrev ? 'Sem despesas em ' + nm(pm) + ' para comparar' : Math.abs(diff) < 0.005 ? 'Igual a ' + nm(pm) : eur.format(Math.abs(diff)) + (diff < 0 ? ' a menos' : ' a mais') + ' do que em ' + nm(pm) + (m === curMonth() ? ' até ao mesmo dia' : '');
+  box.innerHTML = `<b class="spv">${eur.format(now)}</b><p class="sub spn">${note}</p>
+    <div class="spc" role="img" aria-label="Gasto acumulado: ${eur.format(now)}. ${note}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="fil" d="${path(a)}L${X(upTo - 1).toFixed(1)} ${H}L0 ${H}Z"/>${hasPrev ? `<path class="prv" d="${path(b)}" vector-effect="non-scaling-stroke"/>` : ''}<path class="cur" d="${path(a)}" vector-effect="non-scaling-stroke"/></svg><i class="hl" hidden></i><i class="dot"></i></div>
+    <div class="spx"><span>1</span><span>${Math.round(days / 2)}</span><span>${days}</span></div>
+    <div class="leg spl"><span class="cu">${nm(m)}</span>${hasPrev ? `<span class="pr">${nm(pm)}</span>` : ''}</div>`;
+  const c = box.querySelector('.spc'), dot = c.querySelector('.dot'), hl = c.querySelector('.hl');
+  const put = i => { dot.style.left = i / (days - 1) * 100 + '%'; dot.style.top = Y(a[i]) / H * 100 + '%'; };
+  const reset = () => { put(upTo - 1); hl.hidden = true; box.querySelector('.spv').textContent = eur.format(now); box.querySelector('.spn').textContent = note; };
+  const move = e => {
+    const r = c.getBoundingClientRect(), i = Math.max(0, Math.min(upTo - 1, Math.round((e.clientX - r.left) / r.width * (days - 1))));
+    put(i); hl.hidden = false; hl.style.left = dot.style.left;
+    box.querySelector('.spv').textContent = eur.format(a[i]);
+    box.querySelector('.spn').textContent = 'Até dia ' + (i + 1) + (hasPrev ? ' · em ' + nm(pm) + ': ' + eur.format(prevAt(i)) : '');
+  };
+  reset(); c.onpointermove = c.onpointerdown = move; c.onpointerleave = c.onpointercancel = reset;
+}
+$('#qAdd').onclick = () => $('#addTx').click();
+$('#qFile').onclick = () => $('#bank').click();
+$('#qFind').onclick = () => { location.hash = 'movimentos'; setTimeout(() => $('#fQ').focus(), 60); };
+
 function render() {
   const m = rMonth, mt = S.tx.filter(x => x.date.startsWith(m));
   const inc = sum(mt, 'inc'), exp = sum(mt, 'exp'), ivt = sum(mt, 'inv'), p = port(), none = !S.tx.length && !S.inv.length;
   $('#hMonth').textContent = (t => t[0].toUpperCase() + t.slice(1))(mName(m, true));
   $('#rPrev').disabled = m <= firstMonth(); $('#rNext').disabled = m >= curMonth();
-  $('#hBal').textContent = sgn(inc - exp - ivt); $('#hBal').className = inc - exp - ivt > 0.004 ? 'pos' : inc - exp - ivt < -0.004 ? 'neg' : '';
+  setBig($('#hBal'), (inc - exp - ivt < -0.004 ? '−' : '') + eur.format(Math.abs(inc - exp - ivt)));
   $('#hNote').hidden = !ivt; $('#hNote').textContent = ivt ? 'Já desconta ' + eur.format(ivt) + ' que puseste em investimentos' : '';
   $('#hInc').textContent = eur.format(inc); $('#hExp').textContent = eur.format(exp); $('#hIvt').textContent = eur.format(ivt);
+
+  drawSpend(m);
 
   // the last six months; when looking further back, the six months up to the chosen one
   const end = m < addMonths(curMonth(), -5) ? m : curMonth(), ms = [-5, -4, -3, -2, -1, 0].map(i => addMonths(end, i));
@@ -231,10 +273,10 @@ function render() {
   $('#recList').innerHTML = [...S.rec].sort((a, b) => a.day - b.day).map(r => `<div class="rrow"><div>${esc(r.note || r.cat)}<div class="sub">${esc(r.cat)} · dia ${r.day}</div></div><span class="n ${r.type === 'inc' ? 'pos' : r.type === 'inv' ? '' : 'neg'}">${r.type === 'inc' ? '+' : '−'}${eur.format(r.amount)}</span><button data-stop="${esc(r.id)}">Parar</button></div>`).join('');
   let prevDay = ''; const byDay = {}; for (const x of fl) byDay[x.date] = (byDay[x.date] || 0) + (x.type === 'inc' ? 1 : -1) * x.amount;
   $('#txList').innerHTML = (fc === '__none' ? '' : nocatBar()) + (fl.length ? `<div class="tots"><span>Receitas <b class="pos">+${eur.format(fi)}</b></span><span>Despesas <b class="neg">−${eur.format(fe)}</b></span>${fv ? `<span>Investido <b>${eur.format(fv)}</b></span>` : ''}<span>Saldo <b class="${fi - fe - fv < 0 ? 'neg' : ''}">${sgn(fi - fe - fv)}</b></span></div><div class="itl">${fl.map(x => {
-    const t = Math.round(byDay[x.date] * 100) / 100, h = x.date !== prevDay ? `<div class="day dayt"><span>${esc(dayLabel(x.date))}</span><b class="${t > 0.004 ? 'pos' : t < -0.004 ? 'neg' : ''}">${sgn(t)}</b></div>` : ''; prevDay = x.date; return h + txItem(x);
-  }).join('')}</div>` : emptyBox(fc === '__none' ? 'Todos os movimentos têm categoria. 👍' : 'Nenhum movimento neste filtro.', !S.tx.length));
+    const t = Math.round(byDay[x.date] * 100) / 100, h = x.date !== prevDay ? `${prevDay ? '</div>' : ''}<div class="day dayt"><span>${esc(dayLabel(x.date))}</span><b class="${t > 0.004 ? 'pos' : t < -0.004 ? 'neg' : ''}">${sgn(t)}</b></div><div class="dgrp">` : ''; prevDay = x.date; return h + txItem(x);
+  }).join('')}</div></div>` : emptyBox(fc === '__none' ? 'Todos os movimentos têm categoria. 👍' : 'Nenhum movimento neste filtro.', !S.tx.length));
 
-  $('#pVal').textContent = eur.format(p.v);
+  setBig($('#pVal'), eur.format(p.v));
   // total gain = unrealised + already realised; % over everything ever invested
   $('#pGain').innerHTML = S.inv.length ? chg(p.g + p.r, p.c + p.cs ? (p.g + p.r) / (p.c + p.cs) : 0, true) : '—';
   const hasR = S.inv.some(h => (h.sells || []).length || (h.divs || []).length);
@@ -741,7 +783,7 @@ function drawBuild() {
   const months = []; if (first) for (let m = first; m <= ym; m = nextYm(m)) months.push(m);
   const byM = {}; for (const x of all) { const k = x.date.slice(0, 7); byM[k] = (byM[k] || 0) + +x.amount; }
   const big = all.reduce((m, x) => (!m || +x.amount > +m.amount ? x : m), null);
-  $('#cTot').textContent = eur.format(tot); $('#cMes').textContent = eur.format(monthSpent); $('#cN').textContent = all.length;
+  setBig($('#cTot'), eur.format(tot)); $('#cMes').textContent = eur.format(monthSpent); $('#cN').textContent = all.length;
   $('#cAvg').textContent = months.length ? eur.format(tot / months.length) : '—';
   $('#cSub').textContent = all.length ? 'Desde ' + monthText(first + '-01') + (big ? ' · maior despesa: ' + (big.desc || big.sub || '') + ' (' + eur.format(+big.amount) + ')' : '') : 'Ainda sem despesas registadas.';
   // columns: spending in each of the last 6 months
@@ -772,7 +814,7 @@ function drawBuild() {
   $('#cFIc').innerHTML = svgIc(cFilt ? ICONS[catIcKey(cFilt)][2] : ICONS.tag[2]);
   const list = cFilt ? all.filter(x => (x.sub || 'Outros') === cFilt) : all;
   const gm = []; for (const x of list) { const k = x.date.slice(0, 7); if (gm.at(-1)?.k !== k) gm.push({ k, xs: [] }); gm.at(-1).xs.push(x); }
-  $('#cList').innerHTML = list.length ? gm.map(g => `<div class="cgm"><div class="cgh"><span>${monthText(g.k + '-01')}</span><b>${eur.format(g.xs.reduce((s, x) => s + +x.amount, 0))}</b></div><div class="itl">${g.xs.map(x => `<div class="it" tabindex="0" data-casa="${esc(x.id)}"><span class="ic">${esc((x.sub || 'O')[0])}</span><span class="t"><b>${esc(x.note || x.sub || 'Despesa')}</b><small>${[x.forn, x.sub || 'Outros', new Date(x.date + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }), x.doc].filter(Boolean).map(esc).join(' · ')}</small></span><span class="amt neg">−${eur.format(x.amount)}</span></div>`).join('')}</div></div>`).join('')
+  $('#cList').innerHTML = list.length ? gm.map(g => `<div class="cgm"><div class="cgh"><span>${monthText(g.k + '-01')}</span><b>${eur.format(g.xs.reduce((s, x) => s + +x.amount, 0))}</b></div><div class="itl">${g.xs.map(x => `<div class="it" tabindex="0" data-casa="${esc(x.id)}"><span class="ic col" style="--c:${catColor(x.sub || 'Outros')}">${svgIc(ICONS[catIcKey(x.sub || 'Outros')][2])}</span><span class="t"><b>${esc(x.note || x.sub || 'Despesa')}</b><small>${[x.forn, x.sub || 'Outros', new Date(x.date + 'T12:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }), x.doc].filter(Boolean).map(esc).join(' · ')}</small></span><span class="amt neg">−${eur.format(x.amount)}</span></div>`).join('')}</div></div>`).join('')
     : '<div class="empty">Ainda não há despesas da obra. Carrega em <b>+ Despesa</b>.</div>';
 }
 $('#cTypV').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; try { localStorage.setItem('carteira.cTypV', b.dataset.v); } catch (x) {} drawBuild(); };
@@ -976,7 +1018,7 @@ function drawEvo() {
   $('#evSum').innerHTML = sum();
   const rangeEvo = (a, z) => { if (!a) { $('#evSum').innerHTML = sum(); return; } const e = (z.v - a.v) - (z.i - a.i) + (z.r - a.r), b = a.v + (z.i - a.i); $('#evSum').innerHTML = `<span class="evv">${eur.format(z.v)}</span>${chg(e, b ? e / b : 0, true)}<span class="sub">${dLong(a.d)} – ${dLong(z.d)}</span>`; };
   { const a = pts[0], z = pts.at(-1), e = a && z ? (z.v - a.v) - (z.i - a.i) + (z.r - a.r) : 0; $('#evo').classList.add('day'); $('#evo').classList.toggle('dn', e < 0); }
-  evo.drawChart($('#evo'), pts, { refLabel: 'Investido', onRange: rangeEvo, money: v => eur.format(v), moneyShort: mShort, dateLong: dLong, dateShort: d => { const M = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+d.slice(5, 7) - 1]; return (cut && cut < 200 && evRange !== 'YTD') || (evRange === 'YTD' && new Date().getMonth() < 6) || (zoomed && Date.parse(evZoom[1]) - Date.parse(evZoom[0]) < 200 * 864e5) || evRange === 'YTD' ? +d.slice(8) + ' ' + M : M + ' ' + d.slice(2, 4); }, onHover: p => { $('#evSum').innerHTML = sum(p); legend(p); $('#pVal').textContent = eur.format(p ? p.v : pNow()); }, onZoom: (a, b) => { evZoom = [a, b]; drawEvo(); } });
+  evo.drawChart($('#evo'), pts, { refLabel: 'Investido', onRange: rangeEvo, money: v => eur.format(v), moneyShort: mShort, dateLong: dLong, dateShort: d => { const M = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+d.slice(5, 7) - 1]; return (cut && cut < 200 && evRange !== 'YTD') || (evRange === 'YTD' && new Date().getMonth() < 6) || (zoomed && Date.parse(evZoom[1]) - Date.parse(evZoom[0]) < 200 * 864e5) || evRange === 'YTD' ? +d.slice(8) + ' ' + M : M + ' ' + d.slice(2, 4); }, onHover: p => { $('#evSum').innerHTML = sum(p); legend(p); setBig($('#pVal'), eur.format(p ? p.v : pNow())); }, onZoom: (a, b) => { evZoom = [a, b]; drawEvo(); } });
   legend(null);
   const miss = evo.missingInfo(S.inv), errs = S.inv.filter(h => h.qty > 0 && h.symbol && !hist[h.symbol]);
   $('#evNote').textContent = [
@@ -1008,7 +1050,7 @@ async function drawEvoDay() {
   $('#evo').classList.toggle('dn', z.v < base); $('#evo').classList.add('day');
   evo.drawChart($('#evo'), pts, { refLabel: 'Fecho de ontem', money: v => eur.format(v), moneyShort: mShort, dateLong: tHM, dateShort: tHM,
     onRange: (a, q) => { $('#evSum').innerHTML = a ? aRangeSum(a, q, tHM(a.d) + ' – ' + tHM(q.d)) : sum(z); },
-    onHover: p => { $('#evSum').innerHTML = sum(p || z); $('#pVal').textContent = eur.format(p ? p.v : pNow()); $('#evLeg').innerHTML = ''; } });
+    onHover: p => { $('#evSum').innerHTML = sum(p || z); setBig($('#pVal'), eur.format(p ? p.v : pNow())); $('#evLeg').innerHTML = ''; } });
   $('#evNote').textContent = ok.length < held.length ? 'Sem cotações de hoje para ' + got.filter(g => !g.x?.pts.length).map(g => g.h.symbol).join(', ') + ' (contado ao último preço).' : '';
 }
 $('#evo').addEventListener('dblclick', () => { if (evZoom) { evZoom = null; drawEvo(); } });
@@ -1180,6 +1222,12 @@ async function bkFetch(quiet) {
   finally { bkPaint(); }
 }
 $('#bkSync').onclick = () => { bkRows = null; bkFetch(false); };
+// Summary shortcut: read the bank when it is linked; otherwise open the account menu, where it gets linked
+$('#qBank').onclick = async () => {
+  if (!bk?.linked || $('#bkSync').disabled) { $('#me').click(); return; }
+  const b = $('#qBank'); b.disabled = true; b.classList.add('busy'); bkRows = null;
+  try { await bkFetch(false); } finally { b.disabled = false; b.classList.remove('busy'); }
+};
 $('#bkLink').onclick = () => withPassword('Ligar o banco', 'Vais para a página do ActivoBank para autorizar o acesso aos movimentos (só leitura). Confirma a password da app.', 'Continuar', async pw => {
   const r = await sync.call('/api/banco/ligar', { method: 'POST', body: JSON.stringify({ password: pw }) });
   location.href = r.url;
