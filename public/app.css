@@ -1484,3 +1484,6 @@ body{outline-color:color-mix(in srgb,var(--top) 38%,var(--page))}
 header h1 img{width:24px;height:24px;border-radius:6px}
 header h1{font-size:16px}
 #fLogin .lbrand{font-size:19px;gap:10px}#fLogin .lbrand img{width:30px;height:30px;border-radius:8px}
+
+/* guest: only the build page exists */
+html[data-role=casa] :is(.tabs,#addTx,.owner){display:none!important}

@@ -31,7 +31,8 @@ The interface is in European Portuguese.
 
 ### Accounts and privacy
 - Username and password login, with an optional "keep me signed in for 30 days".
-- Single user. There is no sign-up, and the database itself refuses a second user.
+- One owner. There is no sign-up, and the database itself refuses a second owner.
+- **Shared home build**: the owner can give one other person their own login that sees and edits only the home-build tracker. The server refuses them everything else.
 - Change your password from the account menu. A password change signs out every other session.
 - **Privacy mode**: the eye icon hides every amount on screen.
 - Light and dark themes.
@@ -65,6 +66,7 @@ The interface is in European Portuguese.
   - each session carries a generation counter, so one password change revokes every session.
 - **Isolation**:
   - every database query is filtered by the account of the session user;
+  - the guest login is limited on the server to an allow-list of routes and to home-build items, and is stored apart from the owner so that older deployments cannot sign it in;
   - the client also sends its expected account, and a mismatch makes the device wipe its local copy.
 - **Abuse limits**:
   - per-IP and global rate limits on login, with growing lockouts;

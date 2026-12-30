@@ -79,8 +79,16 @@ async function refreshPrices(manual) {
 }
 
 /* ---------- views ---------- */
-const VIEWS = ['resumo', 'movimentos', 'casa', 'investimentos', 'dividas'];
+// the guest (role "casa") only has the build page; the server enforces it, this just hides what would be empty
+const isGuest = () => document.documentElement.dataset.role === 'casa';
+const views = () => isGuest() ? ['casa'] : ['resumo', 'movimentos', 'casa', 'investimentos', 'dividas'];
+function setRole(r) {
+  if (!r || r === document.documentElement.dataset.role) return;
+  document.documentElement.dataset.role = r; try { localStorage.setItem('carteira.role', r); } catch {}
+  route();
+}
 function route() {
+  const VIEWS = views();
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
   for (const a of document.querySelectorAll('.tabs a')) a.toggleAttribute('aria-current', a.dataset.v === (v === 'dividas' ? 'investimentos' : v)); // debts live under the same tab as investments
   for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'v-' + v;
@@ -96,7 +104,7 @@ addEventListener('scroll', paintTop, { passive: true });
 new MutationObserver(paintTop).observe(document.documentElement, { attributeFilter: ['data-tema'] });
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); }); route();
 // the logo goes to the first screen (Summary)
-document.getElementById('home').onclick = e => { e.preventDefault(); location.hash = VIEWS[0]; scrollTo(0, 0); };
+document.getElementById('home').onclick = e => { e.preventDefault(); location.hash = views()[0]; scrollTo(0, 0); };
 
 const tOf = x => isInv(x) ? 'inv' : x.type;
 const sum = (a, t) => a.filter(x => tOf(x) === t).reduce((s, x) => s + +x.amount, 0);
@@ -1251,7 +1259,7 @@ const syncTxt = s => {
 };
 sync.on({
   auth: () => { if (!$('#dLogin').open) { $('#loginErr').textContent = ''; try { $('#lu').value ||= localStorage.getItem('carteira.user') || ''; } catch {} $('#dLogin').showModal(); } booted(); },
-  change: d => { if (d.username) { $('#who').textContent = d.username; $('#meAv').textContent = $('#meI').textContent = d.username[0].toUpperCase(); $('#me').classList.add('has'); } setData(d); render(); },
+  change: d => { setRole(d.role); if (d.username) { $('#who').textContent = d.username; $('#meAv').textContent = $('#meI').textContent = d.username[0].toUpperCase(); $('#me').classList.add('has'); } setData(d); render(); },
   // the device holds another account's data: forget it and ask to sign in
   otherAccount: async () => { await sync.forget(); location.reload(); },
   status: s => { $('#syncSt').textContent = syncTxt(s); $('#me').classList.toggle('err', !!s.error); },
@@ -1280,6 +1288,27 @@ $('#fAcc').addEventListener('submit', async e => {
   catch (err) { $('#acErr').textContent = err.message; }
   finally { b.disabled = false; for (const i of ['#ac0', '#ac1', '#ac2']) $(i).value = ''; }
 });
+/* ---------- account: share the build ledger with one guest ---------- */
+let shareUser = null;
+$('#share').onclick = async () => {
+  try { shareUser = (await sync.call('/api/convidado')).username; } catch (err) { return toast('Não abriu: ' + err.message); }
+  for (const i of ['#sh0', '#sh1', '#shU']) $(i).value = ''; $('#shErr').textContent = '';
+  $('#shU').value = shareUser || ''; $('#shU').readOnly = !!shareUser;
+  $('#shX').textContent = shareUser ? `${shareUser} vê e altera a Construção. Podes dar-lhe uma password nova ou remover o acesso.` : 'Cria um acesso para outra pessoa ver e alterar só a Construção. Não vê movimentos, investimentos, dívidas nem o banco.';
+  $('#shDel').hidden = !shareUser; $('#shGo').textContent = shareUser ? 'Mudar password' : 'Criar acesso';
+  $('#dShare').showModal(); $(shareUser ? '#sh1' : '#shU').focus();
+};
+async function shareSend(method, ok) {
+  const bs = document.querySelectorAll('#fShare .acts button'); $('#shErr').textContent = ''; for (const b of bs) b.disabled = true;
+  try { await sync.call('/api/convidado', { method, body: JSON.stringify({ password: $('#sh0').value, username: $('#shU').value, guestPassword: $('#sh1').value }) }); $('#dShare').close(); toast(ok); $('#sh0').value = $('#sh1').value = ''; }
+  catch (err) { $('#shErr').textContent = err.message; }
+  finally { for (const b of bs) b.disabled = false; }
+}
+$('#fShare').addEventListener('submit', e => { e.preventDefault(); shareSend('POST', shareUser ? 'Password mudada.' : 'Acesso criado.'); });
+$('#shDel').onclick = () => {
+  if (!$('#sh0').value) { $('#shErr').textContent = 'Escreve a tua password para remover o acesso.'; $('#sh0').focus(); return; }
+  if (confirm(`Remover o acesso de ${shareUser}? As despesas da obra ficam.`)) shareSend('DELETE', 'Acesso removido.');
+};
 $('#logout').onclick = async () => {
   if (!confirm('Terminar a sessão? A cópia local deste dispositivo é apagada; os dados continuam no servidor.')) return;
   const all = confirm('Terminar também a sessão em todos os outros aparelhos onde entraste com esta password?\n\nOK = todos os aparelhos · Cancelar = só este');
@@ -1290,7 +1319,7 @@ let recDone = false;
 let bkDone = false;
 async function refreshAll() {
   await sync.pull(); booted();
-  if ($('#dLogin').open) return; // no session yet: everything below runs right after signing in
+  if ($('#dLogin').open || isGuest()) return; // no session yet: everything below runs right after signing in
   loadHist();
   if (!recDone) { recDone = true; await runRecurring(); }
   if (!bkDone) { bkDone = true; bkReturn().then(() => bkAuto()); }

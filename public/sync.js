@@ -65,7 +65,7 @@ export async function pull() {
     let remote = await call('/api/data');
     if (remote.uid && !myUid()) localStorage.setItem('carteira.uid', remote.uid);
     // first time on this device: if the server is empty, upload what was already here
-    if (empty(remote) && !localStorage.getItem('carteira.synced')) {
+    if (remote.role !== 'casa' && empty(remote) && !localStorage.getItem('carteira.synced')) {
       const local = Object.fromEntries(await Promise.all(db.DATA.map(async s => [s, await db.all(s)])));
       if (!empty(local)) { await call('/api/replace', { method: 'POST', body: JSON.stringify(local) }); remote = local; }
     }
@@ -138,4 +138,5 @@ export async function logout(all = false) {
   localStorage.removeItem('carteira.synced');
   localStorage.removeItem('carteira.known');
   localStorage.removeItem('carteira.uid');
+  localStorage.removeItem('carteira.role');
 }

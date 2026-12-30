@@ -12,7 +12,7 @@
   };
   apply(cur());
   // no account stored on this device: hide the app until we know whether there is a session (avoids an empty screen before login)
-  try { if (!localStorage.getItem('carteira.uid')) root.dataset.boot = '1'; } catch {}
+  try { if (!localStorage.getItem('carteira.uid')) root.dataset.boot = '1'; root.dataset.role = localStorage.getItem('carteira.role') || 'all'; } catch {}
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!localStorage.getItem(K)) apply(sys()); });
   addEventListener('DOMContentLoaded', () => {
     apply(cur());

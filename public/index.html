@@ -259,22 +259,23 @@
 
 <dialog id="dMe"><div class="mewrap">
   <h2 class="mehead"><span class="av" id="meAv" aria-hidden="true"></span><span><span id="who">A tua conta</span><small id="syncSt">A sincronizar…</small></span></h2>
-  <div class="mgrp"><h3>Banco</h3>
+  <div class="mgrp owner"><h3>Banco</h3>
     <div id="bkBox" class="bkbox" hidden><p class="sub" id="bkSt"></p><div class="r"><button type="button" id="bkSync" hidden>Sincronizar banco</button><button type="button" id="bkLink">Ligar banco</button><button type="button" id="bkOff" class="ghost" hidden>Desligar</button></div></div>
     <label for="bank" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span><b>Importar extrato</b><small>Lê os movimentos de um PDF, CSV ou Excel</small></span></label><input type="file" id="bank" accept=".pdf,.csv,.txt,.xls,.xlsx,.htm,.html,application/pdf" hidden>
   </div>
-  <div class="mgrp"><h3>Cópia de segurança</h3>
+  <div class="mgrp owner"><h3>Cópia de segurança</h3>
     <button type="button" id="exp" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/></svg><span><b>Exportar cópia</b><small>Descarrega um ficheiro com todos os dados</small></span></button>
     <label for="imp" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span><b>Repor cópia</b><small>Substitui os dados atuais · pede password</small></span></label><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <div class="mgrp"><h3>Conta</h3>
     <button type="button" id="chpw" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Mudar password</b><small>Termina as sessões nos outros aparelhos</small></span></button>
+    <button type="button" id="share" class="mrow owner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg><span><b>Partilhar a construção</b><small>Dá acesso a outra pessoa, só a essa página</small></span></button>
     <button type="button" id="logout" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg><span><b>Terminar sessão</b><small>Sai deste aparelho; os dados ficam guardados</small></span></button>
   </div>
   <div class="mgrp onlymob"><h3>Aparência</h3>
     <button type="button" id="tema2" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span><b id="tema2T">Modo diurno</b><small>Muda entre claro e escuro</small></span></button>
   </div>
-  <div class="mgrp mdanger"><h3>Zona perigosa</h3>
+  <div class="mgrp mdanger owner"><h3>Zona perigosa</h3>
     <button type="button" id="wipe" class="mrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span><b>Apagar todos os dados</b><small>A conta fica, mas vazia · pede password</small></span></button>
   </div>
 </div></dialog>
@@ -287,6 +288,17 @@
   <p class="sub" style="margin:0">Pelo menos 12 caracteres. O melhor são 4 ou 5 palavras sem relação entre si. As sessões abertas noutros aparelhos terminam.</p>
   <p class="sub neg" id="acErr" style="margin:0"></p>
   <div class="acts"><button type="button" data-close>Cancelar</button><button class="pri">Mudar</button></div>
+</form></dialog>
+
+<dialog id="dShare"><form id="fShare" autocomplete="off">
+  <h2>Partilhar a construção</h2>
+  <p class="sub" id="shX" style="margin:-6px 0 4px"></p>
+  <label>Utilizador da outra pessoa<input id="shU" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" required></label>
+  <label>Password da outra pessoa<input id="sh1" type="password" autocomplete="new-password" minlength="12" required></label>
+  <p class="sub" style="margin:0">Pelo menos 12 caracteres. A outra pessoa pode mudá-la depois de entrar.</p>
+  <label>A tua password, para confirmar<input id="sh0" type="password" autocomplete="current-password" required></label>
+  <p class="sub neg" id="shErr" style="margin:0"></p>
+  <div class="acts"><button type="button" class="del" id="shDel" hidden>Remover</button><button type="button" data-close>Cancelar</button><button class="pri" id="shGo">Criar acesso</button></div>
 </form></dialog>
 
 <div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Desfazer</button></div>
